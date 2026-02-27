@@ -1,7 +1,7 @@
 # Puppet master (Passenger/Apache) — Minikube / Kubernetes
 #
 # Images must be loaded before applying:
-#   podman build -t puppet-master:latest -f Dockerfile.passenger .
+#   podman build -t puppet-master:latest -f docker/Dockerfile.passenger .
 #   minikube image load puppet-master:latest
 #
 # The master bootstraps its TLS cert from the Go CA on first start.
@@ -37,6 +37,10 @@ spec:
           value: puppet-ca
         - name: PUPPET_CA_PORT
           value: "8140"
+        - name: OPENVOXDB_HOST
+          value: openvoxdb
+        - name: OPENVOXDB_PORT
+          value: "8081"
         ports:
         - containerPort: 8140
           name: puppet-https

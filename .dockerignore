@@ -4,7 +4,16 @@ node_modules
 *.env
 .git
 .dockerignore
-Dockerfile
 *.md
 tests
 coverage
+
+# Container-specific configs (only needed by their own Dockerfile)
+docker
+!docker/master/
+
+# Dirs not needed in the WEBrick image
+k8s
+rakelib
+assets
+.github

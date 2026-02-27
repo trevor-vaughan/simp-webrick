@@ -13,10 +13,12 @@ FROM quay.io/centos/centos:stream10
 
 WORKDIR /home/root/puppetmaster
 
-# Install OpenVox Agent
+# Install OpenVox Agent + PuppetDB termini
 RUN yum -y install https://yum.voxpupuli.org/openvox8-release-el-10.noarch.rpm && \
-    yum -y install openvox-agent && \
+    yum -y install openvox-agent openvoxdb-termini && \
     yum clean all
+
+ENV PATH="/opt/puppetlabs/puppet/bin:${PATH}"
 
 # Install EPEL and Passenger
 SHELL ["/bin/bash", "-o", "pipefail", "-c"]
@@ -37,6 +39,9 @@ RUN mv /etc/httpd/conf.d/ssl.conf /etc/httpd/conf.d/ssl.bak && \
     yum -y install ca-certificates && \
     yum clean all
 
+# Static /status/v1/simple file for health-check compatibility
+RUN mkdir -p /var/www && printf 'running' > /var/www/status_simple
+
 # Setup User and Permissions
 RUN useradd -m puppet
 
@@ -50,7 +55,7 @@ COPY ext/rack/config_master.ru /usr/share/puppet/server/config.ru
 RUN chown -R puppet:puppet /usr/share/puppet
 
 # Use the master-specific Apache config (includes ProxyPass for Go CA).
-COPY puppet_apache_master.conf /etc/httpd/conf.d/puppet_apache.conf
+ADD docker/master/apache.conf /etc/httpd/conf.d/puppet_apache.conf
 
 # Enable proxy modules (needed for ProxyPass to Go CA).
 # mod_proxy and mod_proxy_http are included in the httpd package; ensure loaded.
@@ -69,7 +74,7 @@ RUN mkdir -p /etc/puppetlabs/puppet/ssl/certificate_requests && \
     chmod -R o-rwx /etc/puppetlabs/puppet
 
 # New entrypoint: bootstraps certs from Go CA before starting Apache.
-COPY entrypoint.master.sh /usr/local/entrypoint.sh
+ADD docker/master/entrypoint.sh /usr/local/entrypoint.sh
 RUN chmod +x /usr/local/entrypoint.sh
 
 CMD ["/usr/local/entrypoint.sh"]

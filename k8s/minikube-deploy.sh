@@ -36,6 +36,9 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 #   PUPPET_CA_SRC=/path/to/puppet-ca k8s/minikube-deploy.sh
 PUPPET_CA_SRC="${PUPPET_CA_SRC:-$REPO_ROOT/../puppet-ca}"
 
+# All deployments managed by this script.
+_ALL_DEPLOYMENTS=(puppet-ca postgres puppet-master openvoxdb puppet-client)
+
 # ── Argument handling ──────────────────────────────────────────────────────────
 DO_FORCE=false
 DO_DOWN=false
@@ -55,8 +58,11 @@ if $DO_DOWN; then
     fi
     printf '# Removing simp-webrick k8s resources...\n'
     kubectl delete -f "$SCRIPT_DIR/puppet-client.yml" --ignore-not-found
+    kubectl delete -f "$SCRIPT_DIR/openvoxdb.yml"     --ignore-not-found
     kubectl delete -f "$SCRIPT_DIR/puppet-master.yml"  --ignore-not-found
+    kubectl delete -f "$SCRIPT_DIR/postgres.yml"       --ignore-not-found
     kubectl delete -f "$SCRIPT_DIR/puppet-ca.yml"      --ignore-not-found
+    kubectl delete configmap openvoxdb-scripts --ignore-not-found
     printf '# Done.\n'
     exit 0
 fi
@@ -72,7 +78,7 @@ fi
 # expensive build / image-load / apply cycle.
 if ! $DO_FORCE; then
     _healthy=true
-    for _d in puppet-ca puppet-master puppet-client; do
+    for _d in "${_ALL_DEPLOYMENTS[@]}"; do
         kubectl rollout status "deployment/$_d" --timeout=10s &>/dev/null \
             || { _healthy=false; break; }
     done
@@ -87,10 +93,19 @@ printf '# Building puppet-ca image from %s...\n' "$PUPPET_CA_SRC"
 "$_ENGINE" build -t puppet-ca:latest "$PUPPET_CA_SRC"
 
 printf '# Building puppet-master image...\n'
-"$_ENGINE" build -t puppet-master:latest -f "$REPO_ROOT/Dockerfile.passenger" "$REPO_ROOT"
+"$_ENGINE" build -t puppet-master:latest -f "$REPO_ROOT/docker/Dockerfile.passenger" "$REPO_ROOT"
+
+# Layer test environments into the master image so k8s has the same manifests
+# that compose mounts via a bind-mount volume.
+printf '# Layering test environments into puppet-master image...\n'
+cat <<'DOCKERFILE' | "$_ENGINE" build -t puppet-master:latest -f - "$REPO_ROOT"
+FROM puppet-master:latest
+COPY test/code /etc/puppetlabs/code
+RUN chown -R puppet:puppet /etc/puppetlabs/code
+DOCKERFILE
 
 printf '# Building puppet-client image...\n'
-"$_ENGINE" build -t puppet-client:latest -f "$REPO_ROOT/Dockerfile.client" "$REPO_ROOT"
+"$_ENGINE" build -t puppet-client:latest -f "$REPO_ROOT/docker/Dockerfile.client" "$REPO_ROOT"
 
 # ── Load images into minikube ──────────────────────────────────────────────────
 # minikube image load <name> may require a Docker daemon for some drivers.
@@ -107,20 +122,53 @@ for img in puppet-ca puppet-master puppet-client; do
 done
 printf '# Images loaded.\n'
 
-# ── Apply manifests ────────────────────────────────────────────────────────────
-printf '# Applying manifests...\n'
-kubectl apply -f "$SCRIPT_DIR/puppet-ca.yml"
-kubectl apply -f "$SCRIPT_DIR/puppet-master.yml"
-kubectl apply -f "$SCRIPT_DIR/puppet-client.yml"
+# ── Create ConfigMaps ─────────────────────────────────────────────────────────
+# OpenVoxDB entrypoint scripts: hosts-entry setup + cert bootstrap from Go CA.
+printf '# Creating openvoxdb-scripts ConfigMap...\n'
+kubectl create configmap openvoxdb-scripts \
+    --from-literal=05-setup-hosts.sh="$(cat <<'SCRIPT'
+#!/bin/bash
+# Resolve the puppet-master k8s Service and add a /etc/hosts entry so
+# OpenVoxDB can reach the master as puppet.passenger.localdomain (the CN
+# on the master's TLS cert).
+MASTER_IP=$(getent hosts puppet-master | awk '{print $1}')
+if [ -n "$MASTER_IP" ]; then
+    echo "${MASTER_IP} puppet.passenger.localdomain" >> /etc/hosts
+fi
+SCRIPT
+)" \
+    --from-file=15-bootstrap-certs.sh="$REPO_ROOT/docker/openvoxdb/bootstrap-certs.sh" \
+    --dry-run=client -o yaml | kubectl apply -f -
 
-# ── Wait for readiness ─────────────────────────────────────────────────────────
+# ── Apply manifests ────────────────────────────────────────────────────────────
+# Deploy in dependency order: infrastructure first, then services that depend
+# on them, so pods don't crash-loop waiting for their dependencies.
+printf '# Applying manifests...\n'
+
+kubectl apply -f "$SCRIPT_DIR/puppet-ca.yml"
+kubectl apply -f "$SCRIPT_DIR/postgres.yml"
+
 printf '# Waiting for puppet-ca to be ready'
 kubectl rollout status deployment/puppet-ca --timeout=120s
 printf '\n'
 
+printf '# Waiting for postgres to be ready'
+kubectl rollout status deployment/postgres --timeout=120s
+printf '\n'
+
+kubectl apply -f "$SCRIPT_DIR/puppet-master.yml"
+
 printf '# Waiting for puppet-master to be ready (bootstraps TLS cert from CA)'
 kubectl rollout status deployment/puppet-master --timeout=180s
 printf '\n'
+
+kubectl apply -f "$SCRIPT_DIR/openvoxdb.yml"
+
+printf '# Waiting for openvoxdb to be ready (bootstraps certs, connects to postgres)'
+kubectl rollout status deployment/openvoxdb --timeout=300s
+printf '\n'
+
+kubectl apply -f "$SCRIPT_DIR/puppet-client.yml"
 
 printf '# Waiting for puppet-client to be ready'
 kubectl rollout status deployment/puppet-client --timeout=60s

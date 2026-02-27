@@ -43,12 +43,30 @@ require 'puppet/network/http/rack'
 Puppet::Util::Log.newdestination(:console)
 Puppet.initialize_settings
 
-# The Rack app initialises in 'user' run_mode.  Force the facts terminus to
-# 'memory' so the catalog compiler can hold incoming agent facts during
-# compilation.  'facter' (the default) raises on save(); 'yaml' tries to
-# write to the puppet user's home directory which is not prepared for
-# server use.
-Puppet[:facts_terminus] = 'memory'
+if ENV['OPENVOXDB_HOST']
+  Puppet[:storeconfigs] = true
+  Puppet[:storeconfigs_backend] = 'puppetdb'
+  Puppet[:reports] = 'puppetdb'
+  # Set facts terminus explicitly — routes.yaml uses the 'master:' section
+  # but the Rack app runs in 'user' run_mode so routes.yaml is ignored.
+  Puppet[:facts_terminus] = 'puppetdb'
+
+  # Force-load the PuppetDB config now (while Puppet[:confdir] is correct)
+  # and set server_urls explicitly via the underlying config hash.
+  # Passenger workers inherit the cached config, avoiding the race where the
+  # terminus lazily loads and sees the user-mode confdir default instead of
+  # our --confdir override.
+  require 'puppet/util/puppetdb'
+  require 'puppet/util/puppetdb/config'
+  _pdb_port = ENV['OPENVOXDB_PORT'] || '8081'
+  _pdb_url  = "https://#{ENV['OPENVOXDB_HOST']}:#{_pdb_port}"
+  Puppet::Util::Puppetdb.config.config[:server_urls] = [URI(_pdb_url)]
+  Puppet.notice("PuppetDB terminus configured: #{_pdb_url}")
+else
+  # Without PuppetDB, use in-memory facts (the default 'facter' terminus
+  # raises on save(); 'yaml' tries to write to unprepared dirs).
+  Puppet[:facts_terminus] = 'memory'
+end
 
 # Puppet 8's scope.rb deep-freezes the facts hash during catalog compilation
 # (scope.rb: setvar('facts', deep_freeze(hash), ...)).  Because the memory

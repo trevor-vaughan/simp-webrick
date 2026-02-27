@@ -21,6 +21,15 @@ echo "=== Puppet Master Bootstrap ==="
 echo "  FQDN : ${fqdn}"
 echo "  CA   : ${CA_URL}"
 
+# Ensure puppet.conf certname matches the TLS cert CN.  In compose the
+# container hostname is the FQDN so facter gets it right; in k8s the pod
+# hostname differs, causing the Rack app to look for the wrong cert file.
+puppet config set certname "${fqdn}"
+
+# Ensure the FQDN resolves locally.  In compose the container hostname IS the
+# FQDN; in k8s the pod hostname differs, so we add a /etc/hosts entry.
+grep -qF "${fqdn}" /etc/hosts || echo "127.0.0.1 ${fqdn}" >> /etc/hosts
+
 # ── Directory structure ──────────────────────────────────────────────────────
 mkdir -p "${PUPPET_SSL}/ca" \
          "${PUPPET_SSL}/certs" \
@@ -82,10 +91,58 @@ else
 fi
 
 # ── Permissions ──────────────────────────────────────────────────────────────
+# The puppet user needs to read the private key for PuppetDB mTLS connections
+# and manage the SSL directory structure.
+chown -R puppet:puppet "${PUPPET_SSL}"
+chmod 750 "${PUPPET_SSL}/private_keys"
 chmod 640 "${PUPPET_SSL}/private_keys/${fqdn}.pem"
 chmod 644 "${PUPPET_SSL}/certs/${fqdn}.pem" \
            "${PUPPET_SSL}/ca/ca_crt.pem" \
            "${PUPPET_SSL}/ca/ca_crl.pem"
+
+# ── CA cert/CRL symlinks for puppet-agent and PuppetDB terminus ──────────────
+# puppet agent expects $ssldir/certs/ca.pem; PuppetDB terminus expects $ssldir/crl.pem
+ln -sf "${PUPPET_SSL}/ca/ca_crt.pem" "${PUPPET_SSL}/certs/ca.pem"
+ln -sf "${PUPPET_SSL}/ca/ca_crl.pem" "${PUPPET_SSL}/crl.pem"
+
+# ── User-mode directories for PuppetDB terminus ──────────────────────────────
+# The Rack app runs as the puppet user in 'user' run_mode.  The PuppetDB
+# terminus resolves SSL and var paths from the user-mode defaults
+# (~/.puppetlabs/) even though we set --confdir/--vardir.  Symlink the
+# user-mode paths to the real ones so the Puppet HTTP client finds certs
+# and can create any directories it needs.
+_USER_HOME="$(eval echo ~puppet)/.puppetlabs"
+mkdir -p "${_USER_HOME}/etc/puppet" "${_USER_HOME}/var" "${_USER_HOME}/cache"
+ln -sf "${PUPPET_SSL}" "${_USER_HOME}/etc/puppet/ssl"
+ln -sf /etc/puppetlabs/puppet/puppet.conf "${_USER_HOME}/etc/puppet/puppet.conf"
+# Puppet 8 in 'user' run_mode resolves codedir/environmentpath from
+# ~/.puppetlabs/etc/code, ignoring --codedir from ARGV.  Symlink the
+# user-mode code directory to the real one so the environment loader
+# finds manifests and modules.
+ln -sf /etc/puppetlabs/code "${_USER_HOME}/etc/code"
+chown -R puppet:puppet "${_USER_HOME}"
+echo "User-mode puppetlabs dir prepared at ${_USER_HOME}"
+
+# ── PuppetDB configuration (conditional) ─────────────────────────────────────
+if [ -n "${OPENVOXDB_HOST:-}" ]; then
+    _DB_PORT="${OPENVOXDB_PORT:-8081}"
+    cat > /etc/puppetlabs/puppet/puppetdb.conf <<EOF
+[main]
+server_urls = https://${OPENVOXDB_HOST}:${_DB_PORT}
+EOF
+
+    cat > /etc/puppetlabs/puppet/routes.yaml <<EOF
+---
+master:
+  facts:
+    terminus: puppetdb
+    cache: yaml
+EOF
+
+    chown puppet:puppet /etc/puppetlabs/puppet/puppetdb.conf \
+                        /etc/puppetlabs/puppet/routes.yaml
+    echo "PuppetDB configured: https://${OPENVOXDB_HOST}:${_DB_PORT}"
+fi
 
 # ── Configure Apache ──────────────────────────────────────────────────────────
 sed -i "s/__FQDN__/${fqdn}/g" /etc/httpd/conf.d/puppet_apache.conf

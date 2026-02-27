@@ -39,12 +39,12 @@ if [[ "$_ENGINE" == podman ]]; then
         printf 'Error: podman found but podman-compose not found\n' >&2
         exit 1
     fi
-    _COMPOSE=(podman-compose)
+    _COMPOSE=(podman-compose -f docker/docker-compose.yml)
 else
     if docker compose version &>/dev/null 2>&1; then
-        _COMPOSE=(docker compose)
+        _COMPOSE=(docker compose -f docker/docker-compose.yml)
     elif command -v docker-compose &>/dev/null; then
-        _COMPOSE=(docker-compose)
+        _COMPOSE=(docker-compose -f docker/docker-compose.yml)
     else
         printf 'Error: docker found but neither "docker compose" nor docker-compose available\n' >&2
         exit 1
@@ -168,6 +168,14 @@ if $DO_K8S; then
     for _i in $(seq 1 30); do
         curl -sfk "https://localhost:8140/puppet-ca/v1/certificate/ca" >/dev/null 2>&1 && break
         printf '.'; sleep 2
+    done
+    printf ' OK\n'
+
+    printf '# Waiting for OpenVoxDB'
+    for _i in $(seq 1 120); do
+        _health=$(pdb_query /status/v1/simple 2>/dev/null) || true
+        [[ "$_health" == "running" ]] && break
+        printf '.'; sleep 3
     done
     printf ' OK\n'
 fi

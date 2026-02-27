@@ -7,7 +7,7 @@
 # init container cannot write there directly).
 #
 # Images must be loaded before applying:
-#   podman build -t puppet-client:latest -f Dockerfile.client .
+#   podman build -t puppet-client:latest -f docker/Dockerfile.client .
 #   minikube image load puppet-client:latest
 ---
 apiVersion: apps/v1

@@ -115,14 +115,14 @@ this repo).  If your clone is elsewhere, set `PUPPET_CA_SRC` before running Comp
 
 ```sh
 # Option 1: inline environment variable
-PUPPET_CA_SRC=/path/to/puppet-ca podman-compose up --build   # podman
-PUPPET_CA_SRC=/path/to/puppet-ca docker compose up --build   # docker
+PUPPET_CA_SRC=/path/to/puppet-ca podman-compose -f docker/docker-compose.yml up --build   # podman
+PUPPET_CA_SRC=/path/to/puppet-ca docker compose -f docker/docker-compose.yml up --build   # docker
 
 # Option 2: .env file (copy the example and edit)
-cp .env.example .env
-# edit .env and uncomment/set PUPPET_CA_SRC
-podman-compose up --build   # podman
-docker compose up --build   # docker
+cp docker/.env.example docker/.env
+# edit docker/.env and uncomment/set PUPPET_CA_SRC
+podman-compose -f docker/docker-compose.yml up --build   # podman
+docker compose -f docker/docker-compose.yml up --build   # docker
 ```
 
 If you have the Go CA source locally already, build its image manually:
@@ -147,13 +147,13 @@ bundle exec ruby puppet_server --no-daemonize --debug -v
 
 ##### Full stack with Go CA
 
-The `docker-compose.yml` starts three services: the Go CA, the Puppet master
+The `docker/docker-compose.yml` starts three services: the Go CA, the Puppet master
 (Passenger/Apache), and an example client that bootstraps against them.
 
 ```sh
 # From the simp-webrick directory (podman or docker — detected automatically):
-podman-compose up --build   # podman
-docker compose up --build   # docker
+podman-compose -f docker/docker-compose.yml up --build   # podman
+docker compose -f docker/docker-compose.yml up --build   # docker
 ```
 
 Services and exposed ports:
@@ -177,14 +177,14 @@ Environment variables accepted by the master container:
 ##### Standalone Compiler (no CA)
 
 ```sh
-podman build --tag "puppet_webrick" --file Dockerfile
+podman build --tag "puppet_webrick" --file docker/Dockerfile .
 podman run --hostname puppet -p 8140:8140 -d puppet_webrick
 ```
 
 ##### Master only (Behind Passenger)
 
 ```sh
-podman build --tag "puppet_passenger" --file Dockerfile.passenger
+podman build --tag "puppet_passenger" --file docker/Dockerfile.passenger .
 podman run --hostname puppet -p 8140:8140 -d puppet_passenger
 ```
 
@@ -226,8 +226,8 @@ rake test:integration:full   # always start a fresh stack, run tests, tear down
 `rake test:integration` probes the CA HTTP endpoint on port 8141 to detect
 whether the compose stack is already running:
 
-* **Stack not running** — starts it with `podman-compose up -d`, runs the
-  tests, then tears it down on exit.
+* **Stack not running** — starts it with `podman-compose -f docker/docker-compose.yml up -d`,
+  runs the tests, then tears it down on exit.
 * **Stack already running** — runs the tests against it and leaves it up.
 
 To run the test script directly:

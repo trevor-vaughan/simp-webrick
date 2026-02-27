@@ -6,7 +6,7 @@ services:
       # Clone: git clone https://github.com/trevor-vaughan/golang-puppet-ca ../puppet-ca
       # Override with: PUPPET_CA_SRC=/path/to/golang-puppet-ca podman-compose up
       # or set PUPPET_CA_SRC in a .env file (see .env.example).
-      context: ${PUPPET_CA_SRC:-../puppet-ca}
+      context: ${PUPPET_CA_SRC:-../../puppet-ca}
       # Compile the Go CA from source using the official Go toolchain.
       # This overrides any Dockerfile in the source tree so the build is
       # reproducible regardless of what Go version the host distro ships.
@@ -37,6 +37,7 @@ services:
       - "--cadir=/etc/puppetlabs/puppet/ssl/ca"
       - "--hostname=puppet-ca.localdomain"
       - "--autosign-config=true"
+      - "--no-tls-required"
       - "-v=1"
     ports:
       - "8141:8140"
@@ -53,31 +54,97 @@ services:
   puppet-master:
     container_name: simp-webrick_puppet-master_1
     build:
-      context: .
-      dockerfile: Dockerfile.passenger
+      context: ..
+      dockerfile: docker/Dockerfile.passenger
     hostname: puppet.passenger.localdomain
     environment:
       - PUPPET_CA_HOST=puppet-ca
       - PUPPET_CA_PORT=8140
+      - OPENVOXDB_HOST=openvoxdb
+      - OPENVOXDB_PORT=8081
     ports:
       - "8140:8140"
+    volumes:
+      - ../test/code/environments/production:/etc/puppetlabs/code/environments/production:ro,z
     networks:
       - puppet-net
     depends_on:
       puppet-ca:
         condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sfk", "https://localhost:8140/puppet-ca/v1/certificate/ca"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  postgres:
+    container_name: simp-webrick_postgres_1
+    image: docker.io/postgres:17-alpine
+    hostname: postgres
+    environment:
+      POSTGRES_DB: openvoxdb
+      POSTGRES_USER: openvoxdb
+      POSTGRES_PASSWORD: openvoxdb
+    volumes:
+      - ./postgres:/docker-entrypoint-initdb.d:ro,z
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U openvoxdb -d openvoxdb"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    networks:
+      - puppet-net
+
+  openvoxdb:
+    container_name: simp-webrick_openvoxdb_1
+    image: ghcr.io/openvoxproject/openvoxdb:latest
+    hostname: openvoxdb
+    environment:
+      USE_OPENVOXSERVER: "true"
+      OPENVOXSERVER_HOSTNAME: puppet.passenger.localdomain
+      OPENVOXSERVER_PORT: "8140"
+      CERTNAME: openvoxdb
+      # Direct HTTP URL to the Go CA (used by our cert bootstrap script).
+      PUPPET_CA_URL: puppet-ca:8140
+      OPENVOXDB_POSTGRES_HOSTNAME: postgres
+      OPENVOXDB_POSTGRES_PORT: "5432"
+      OPENVOXDB_POSTGRES_USER: openvoxdb
+      OPENVOXDB_POSTGRES_PASSWORD: openvoxdb
+      OPENVOXDB_POSTGRES_DATABASE: openvoxdb
+    volumes:
+      # Bootstrap certs via curl from Go CA before ssl.sh runs.
+      # Numbered 15- so it runs after 10-wait-for-hosts.sh but before
+      # 20-configure-ssl.sh.  When ssl.sh sees the cert already exists
+      # it exits 0 immediately.
+      - ./openvoxdb/bootstrap-certs.sh:/container-entrypoint.d/15-bootstrap-certs.sh:ro,z
+    depends_on:
+      puppet-master:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl -ksS https://openvoxdb:8081/status/v1/simple | grep -q running"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+    networks:
+      - puppet-net
 
   puppet-client:
     container_name: simp-webrick_puppet-client_1
     build:
-      context: .
-      dockerfile: Dockerfile.client
+      context: ..
+      dockerfile: docker/Dockerfile.client
     hostname: client.localdomain
     networks:
       - puppet-net
     depends_on:
-      - puppet-master
-      - puppet-ca
+      puppet-master:
+        condition: service_healthy
+      openvoxdb:
+        condition: service_healthy
 
 networks:
   puppet-net:

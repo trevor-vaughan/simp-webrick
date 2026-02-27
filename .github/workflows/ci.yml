@@ -18,20 +18,20 @@ jobs:
       - name: Lint Dockerfile (WEBrick)
         uses: hadolint/hadolint-action@v3.1.0
         with:
-          dockerfile: Dockerfile
-          ignore: DL3033,DL3041
+          dockerfile: docker/Dockerfile
+          config: docker/.hadolint.yaml
 
       - name: Lint Dockerfile.passenger
         uses: hadolint/hadolint-action@v3.1.0
         with:
-          dockerfile: Dockerfile.passenger
-          ignore: DL3033,DL3041
+          dockerfile: docker/Dockerfile.passenger
+          config: docker/.hadolint.yaml
 
       - name: Lint Dockerfile.client
         uses: hadolint/hadolint-action@v3.1.0
         with:
-          dockerfile: Dockerfile.client
-          ignore: DL3033,DL3041
+          dockerfile: docker/Dockerfile.client
+          config: docker/.hadolint.yaml
 
   lint-shell:
     name: Lint Shell Scripts
@@ -43,7 +43,7 @@ jobs:
         uses: ludeeus/action-shellcheck@master
         with:
           scandir: '.'
-          additional_files: 'entrypoint.master.sh test/integration.sh k8s/minikube-deploy.sh'
+          additional_files: 'docker/master/entrypoint.sh docker/openvoxdb/bootstrap-certs.sh test/integration.sh k8s/minikube-deploy.sh'
         env:
           SHELLCHECK_OPTS: >-
             --severity=warning
@@ -75,6 +75,6 @@ jobs:
       - name: Dump container logs on failure
         if: failure()
         run: |
-          docker compose logs puppet-ca    || true
-          docker compose logs puppet-master || true
-          docker compose logs puppet-client || true
+          docker compose -f docker/docker-compose.yml logs puppet-ca    || true
+          docker compose -f docker/docker-compose.yml logs puppet-master || true
+          docker compose -f docker/docker-compose.yml logs puppet-client || true

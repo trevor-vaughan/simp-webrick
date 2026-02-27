@@ -1,0 +1,85 @@
+# OpenVoxDB (PuppetDB) — Minikube / Kubernetes
+#
+# Requires the openvoxdb-scripts ConfigMap (created by minikube-deploy.sh):
+#   - 05-setup-hosts.sh  — adds puppet.passenger.localdomain /etc/hosts entry
+#   - 15-bootstrap-certs.sh — bootstraps TLS certs from the Go CA
+#
+# Depends on: puppet-ca (cert bootstrap), puppet-master (server integration),
+#             postgres (data store).
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: openvoxdb
+  labels:
+    app: openvoxdb
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: openvoxdb
+  template:
+    metadata:
+      labels:
+        app: openvoxdb
+    spec:
+      containers:
+      - name: openvoxdb
+        image: ghcr.io/openvoxproject/openvoxdb:latest
+        env:
+        - name: USE_OPENVOXSERVER
+          value: "true"
+        - name: OPENVOXSERVER_HOSTNAME
+          value: puppet.passenger.localdomain
+        - name: OPENVOXSERVER_PORT
+          value: "8140"
+        - name: CERTNAME
+          value: openvoxdb
+        - name: PUPPET_CA_URL
+          value: puppet-ca:8140
+        - name: OPENVOXDB_POSTGRES_HOSTNAME
+          value: postgres
+        - name: OPENVOXDB_POSTGRES_PORT
+          value: "5432"
+        - name: OPENVOXDB_POSTGRES_USER
+          value: openvoxdb
+        - name: OPENVOXDB_POSTGRES_PASSWORD
+          value: openvoxdb
+        - name: OPENVOXDB_POSTGRES_DATABASE
+          value: openvoxdb
+        ports:
+        - containerPort: 8081
+        readinessProbe:
+          exec:
+            command:
+            - bash
+            - -c
+            - "curl -ksS https://localhost:8081/status/v1/simple | grep -q running"
+          initialDelaySeconds: 30
+          periodSeconds: 10
+          failureThreshold: 30
+        volumeMounts:
+        - name: entrypoint-scripts
+          mountPath: /container-entrypoint.d/05-setup-hosts.sh
+          subPath: 05-setup-hosts.sh
+        - name: entrypoint-scripts
+          mountPath: /container-entrypoint.d/15-bootstrap-certs.sh
+          subPath: 15-bootstrap-certs.sh
+      volumes:
+      - name: entrypoint-scripts
+        configMap:
+          name: openvoxdb-scripts
+          defaultMode: 0755
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: openvoxdb
+  labels:
+    app: openvoxdb
+spec:
+  selector:
+    app: openvoxdb
+  ports:
+  - port: 8081
+    targetPort: 8081
