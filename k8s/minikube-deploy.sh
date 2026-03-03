@@ -131,10 +131,12 @@ kubectl create configmap openvoxdb-scripts \
 # Resolve the puppet-master k8s Service and add a /etc/hosts entry so
 # OpenVoxDB can reach the master as puppet.passenger.localdomain (the CN
 # on the master's TLS cert).
-MASTER_IP=$(getent hosts puppet-master | awk '{print $1}')
-if [ -n "$MASTER_IP" ]; then
-    echo "${MASTER_IP} puppet.passenger.localdomain" >> /etc/hosts
-fi
+MASTER_IP=""
+until [ -n "$MASTER_IP" ]; do
+    MASTER_IP=$(getent hosts puppet-master | awk '{print $1}')
+    [ -z "$MASTER_IP" ] && sleep 2
+done
+echo "${MASTER_IP} puppet.passenger.localdomain" >> /etc/hosts
 SCRIPT
 )" \
     --from-file=15-bootstrap-certs.sh="$REPO_ROOT/docker/openvoxdb/bootstrap-certs.sh" \

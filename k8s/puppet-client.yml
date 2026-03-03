@@ -37,7 +37,11 @@ spec:
         - bash
         - -c
         - |
-          MASTER_IP=$(getent hosts puppet-master | awk '{print $1}')
+          MASTER_IP=""
+          until [ -n "$MASTER_IP" ]; do
+            MASTER_IP=$(getent hosts puppet-master | awk '{print $1}')
+            [ -z "$MASTER_IP" ] && sleep 2
+          done
           echo "${MASTER_IP}" > /hosts-data/puppet-master-ip
           echo "Stored master IP ${MASTER_IP} in /hosts-data/puppet-master-ip"
         volumeMounts:

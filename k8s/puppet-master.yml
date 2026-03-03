@@ -24,8 +24,10 @@ spec:
         app: puppet-master
     spec:
       # Give the entrypoint time to bootstrap before the pod is declared ready.
-      # The readiness probe uses a TCP check because the HTTPS cert is issued
-      # by our own CA (not trusted by the kubelet).
+      # Both probes use exec+curl (matching the compose healthcheck) because the
+      # HTTPS cert is issued by our own CA (not trusted by the kubelet).
+      # timeoutSeconds must be >1s (the k8s exec probe default) — Passenger can
+      # take several seconds to respond during cold startup.
       containers:
       - name: puppet-master
         image: localhost/puppet-master:latest
@@ -45,16 +47,29 @@ spec:
         - containerPort: 8140
           name: puppet-https
         readinessProbe:
-          tcpSocket:
-            port: 8140
+          exec:
+            command:
+            - curl
+            - -sfk
+            - --max-time
+            - "4"
+            - https://localhost:8140/puppet-ca/v1/certificate/ca
           initialDelaySeconds: 30
           periodSeconds: 5
+          timeoutSeconds: 5
           failureThreshold: 24
         livenessProbe:
-          tcpSocket:
-            port: 8140
+          exec:
+            command:
+            - curl
+            - -sfk
+            - --max-time
+            - "4"
+            - https://localhost:8140/puppet-ca/v1/certificate/ca
           initialDelaySeconds: 60
           periodSeconds: 15
+          timeoutSeconds: 5
+          failureThreshold: 12
         volumeMounts:
         - name: ssl-data
           mountPath: /etc/puppetlabs/puppet/ssl

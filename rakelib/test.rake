@@ -18,9 +18,9 @@ namespace :test do
     exec 'test/integration.sh', '--up'
   end
 
-  desc "Run integration tests against Minikube; deploys the stack automatically if not already healthy"
+  desc "Run integration tests against Minikube; force-rebuilds the stack for a clean run"
   task 'integration:k8s' do
-    sh 'k8s/minikube-deploy.sh'
+    sh 'k8s/minikube-deploy.sh', '--force'
     exec 'test/integration.sh', '--k8s'
   end
 end
