@@ -1,0 +1,25 @@
+.github/workflows/ci.yml
+  s_a054947a303fa5::t_f6280cca0254da 67-69
+README.md
+  s_a054947a303fa5::t_a400e595bd3bff 115,118-121
+docker/.env.example
+  s_a054947a303fa5::t_7ca8b056afcc07 6
+docker/docker-compose.yml
+  s_a054947a303fa5::t_2aa27e0384447c 7
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "f65314c08967ec85d98194e286c9fccad36502b5",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
