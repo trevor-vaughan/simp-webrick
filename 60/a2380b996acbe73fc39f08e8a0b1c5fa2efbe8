@@ -1,0 +1,34 @@
+test/shell/unsigned_request.sh
+  s_a054947a303fa5::t_48a1f12a972ea8 78-79
+test/integration.sh
+  s_a054947a303fa5::t_46612725385786 1038-1054,1056,1059-1063,1092,1095,1106,1109,1119-1139
+  s_a054947a303fa5::t_b4bf4997597aa8 395-396,404-410,784-787
+  s_a054947a303fa5::t_4c98e83d896908 788,1140
+test/ruby/request_authorization.rb
+  s_a054947a303fa5::t_48a1f12a972ea8 395
+README.md
+  s_a054947a303fa5::t_46612725385786 177-191,409-412
+  s_a054947a303fa5::t_2ada3c5ffa4f12 25
+  s_a054947a303fa5::t_f52032cc589bc8 413
+test/ruby/server_reload.rb
+  s_a054947a303fa5::t_48a1f12a972ea8 17-18,21
+test/shell/crl_signature.sh
+  s_a054947a303fa5::t_48a1f12a972ea8 6-8,77-94
+  s_a054947a303fa5::t_5046546117c3bd 95
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "60a2380b996acbe73fc39f08e8a0b1c5fa2efbe8",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
