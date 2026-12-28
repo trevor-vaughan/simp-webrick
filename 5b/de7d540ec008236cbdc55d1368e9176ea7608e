@@ -1,0 +1,25 @@
+test/shell/bootstrap_failures.sh
+  s_a054947a303fa5::t_1bba6f54ccec9c 9-13,16,79-112
+  s_a054947a303fa5::t_e4494e7c8f122e 113
+test/shell/openvoxdb_bootstrap.sh
+  s_a054947a303fa5::t_1bba6f54ccec9c 9,11-15,18,83-88,103-138
+  s_a054947a303fa5::t_2ee9e9ea03a80b 139
+test/integration.sh
+  s_a054947a303fa5::t_1bba6f54ccec9c 1118-1121,1123,1126,1226-1227
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5bde7d540ec008236cbdc55d1368e9176ea7608e",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
