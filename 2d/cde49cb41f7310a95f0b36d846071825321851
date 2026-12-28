@@ -1,0 +1,30 @@
+docker/docker-compose.yml
+  s_a054947a303fa5::t_8fcf80f02706c0 11,17
+k8s/minikube-deploy.sh
+  s_a054947a303fa5::t_8fcf80f02706c0 133,137
+docker/ca/config.yaml
+  s_a054947a303fa5::t_8fcf80f02706c0 8-13
+k8s/puppet-ca.yml
+  s_a054947a303fa5::t_181ea022b0379a 6-7,82
+  s_a054947a303fa5::t_8fcf80f02706c0 60-63
+docker/ca/autosign.conf
+  s_a054947a303fa5::t_8fcf80f02706c0 1-12
+README.md
+  s_a054947a303fa5::t_181ea022b0379a 167-168,224-228
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2dcde49cb41f7310a95f0b36d846071825321851",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
