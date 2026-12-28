@@ -1,0 +1,29 @@
+docker/Dockerfile
+  s_a054947a303fa5::t_b4bf4997597aa8 8-9
+docker/docker-compose.yml
+  s_a054947a303fa5::t_b4bf4997597aa8 117-119
+lib/puppet/ssl/host.rb
+  s_a054947a303fa5::t_48a1f12a972ea8 113-114,128-129
+lib/puppet/application/master.rb
+  s_a054947a303fa5::t_48a1f12a972ea8 81-83,295-297
+docker/Dockerfile.passenger
+  s_a054947a303fa5::t_b4bf4997597aa8 10-11
+k8s/openvoxdb.yml
+  s_a054947a303fa5::t_b4bf4997597aa8 29-30
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "879b0e88daf2ae519b9df786db0f7cf6c920c3da",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
