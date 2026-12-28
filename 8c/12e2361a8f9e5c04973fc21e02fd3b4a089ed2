@@ -1,0 +1,25 @@
+lib/puppet/network/request_authorization/default_auth.conf
+  s_a054947a303fa5::t_ad46660bf380d1 7
+lib/puppet/network/http/api/master/v3.rb
+  s_a054947a303fa5::t_086823efe4a3b0 41-47,49-50,57
+test/ruby/request_authorization.rb
+  s_a054947a303fa5::t_28364b7223ce99 131-142,178-186,188-201,210-211,410-428
+  s_a054947a303fa5::t_ad46660bf380d1 229-237
+  s_a054947a303fa5::t_53a798ee866d06 429
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8c12e2361a8f9e5c04973fc21e02fd3b4a089ed2",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
