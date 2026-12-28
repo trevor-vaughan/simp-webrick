@@ -1,0 +1,23 @@
+k8s/puppet-ca.yml
+  s_a054947a303fa5::t_428df25b589244 1,3-6,8-10,30-31,34,37,45,51-54,56-58,69-71,73
+README.md
+  s_a054947a303fa5::t_428df25b589244 69,105,113,120,122-126,128-131,183-188,209-212,273-276,286-287,308,345-355,376-378,380-388,391-393,400
+k8s/minikube-deploy.sh
+  s_a054947a303fa5::t_428df25b589244 56,91,125,133-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "02baa347fb0587279a3bd369a270002c72b083da",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
