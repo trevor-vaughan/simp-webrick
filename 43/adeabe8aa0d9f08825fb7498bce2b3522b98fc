@@ -1,0 +1,27 @@
+test/ruby/failure_paths.rb
+  s_a054947a303fa5::t_ccf8a7863b9f6a 1-98
+test/shell/root_startup.sh
+  s_a054947a303fa5::t_85831c8abef203 1-59
+test/shell/bootstrap_failures.sh
+  s_a054947a303fa5::t_85831c8abef203 1-54
+test/integration.sh
+  s_a054947a303fa5::t_c11dfe0c527cb1 17-18
+  s_a054947a303fa5::t_85831c8abef203 764,767,931-962,1023-1024,1028-1030,1033-1034,1073-1075,1097-1099,1102-1103
+  s_a054947a303fa5::t_ac90163db58ee2 1104
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "43adeabe8aa0d9f08825fb7498bce2b3522b98fc",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
