@@ -1,0 +1,23 @@
+test/shell/unsigned_request.sh
+  s_a054947a303fa5::t_95a86389eadf7e 8,14-16,35-36,43,54-56,96-106
+  s_a054947a303fa5::t_37d4f086412eff 37
+  s_a054947a303fa5::t_a1dca0c5c1a69c 107
+test/integration.sh
+  s_a054947a303fa5::t_95a86389eadf7e 1152-1181,1281-1282
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "351ed2a144e25809294f6af1e7ee433be65ed71e",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
