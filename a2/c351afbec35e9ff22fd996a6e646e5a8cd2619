@@ -1,0 +1,49 @@
+lib/puppet/network/request_authorization/identity.rb
+  s_a054947a303fa5::t_586f8b966d4c92 1-39
+lib/puppet/network/request_authorization/acl.rb
+  s_a054947a303fa5::t_586f8b966d4c92 1-125
+lib/puppet/network/request_authorization/rule.rb
+  s_a054947a303fa5::t_586f8b966d4c92 1-37
+docker/Dockerfile
+  s_a054947a303fa5::t_dc4e35a236fa71 34-36
+docker/Dockerfile.passenger
+  s_a054947a303fa5::t_dc4e35a236fa71 63-65
+lib/puppet/master_defaults.rb
+  s_a054947a303fa5::t_071eac4f0a40fb 60
+lib/puppet/network/http/api/master/v3.rb
+  s_a054947a303fa5::t_dc4e35a236fa71 33-35
+  s_a054947a303fa5::t_071eac4f0a40fb 2,10-13,15-16,18-19,22-26,28-30,32,36-37,39-45,47-50,62-64
+README.md
+  s_a054947a303fa5::t_dc4e35a236fa71 84-100,102-121
+lib/puppet/network/request_authorization/config.rb
+  s_a054947a303fa5::t_586f8b966d4c92 1-62,64-219
+  s_a054947a303fa5::t_071eac4f0a40fb 63
+simp-webrick.gemspec
+  s_a054947a303fa5::t_071eac4f0a40fb 20
+lib/puppet/network/request_authorization.rb
+  s_a054947a303fa5::t_586f8b966d4c92 1-84
+lib/puppet/network/request_authorization/default_auth.conf
+  s_a054947a303fa5::t_586f8b966d4c92 1-353
+test/integration.sh
+  s_a054947a303fa5::t_dc4e35a236fa71 705-710,1053
+  s_a054947a303fa5::t_ac58cb719c5e9b 1054-1055
+test/ruby/request_authorization.rb
+  s_a054947a303fa5::t_f081c154f0ccbc 1-202,252
+  s_a054947a303fa5::t_dc4e35a236fa71 203-251
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a2c351afbec35e9ff22fd996a6e646e5a8cd2619",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
