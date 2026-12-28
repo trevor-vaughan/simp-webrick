@@ -1,0 +1,42 @@
+docker/openvoxdb/bootstrap-certs.sh
+  s_a054947a303fa5::t_1b6731258f6398 12-15,43,47-49
+k8s/minikube-deploy.sh
+  s_a054947a303fa5::t_dcab0f5f1ae41d 157
+.dockerignore
+  s_a054947a303fa5::t_99fbe6a828867e 14
+k8s/openvoxdb.yml
+  s_a054947a303fa5::t_dcab0f5f1ae41d 69-71
+  s_a054947a303fa5::t_64ad403bf7c927 6
+docker/ca-enrol.sh
+  s_a054947a303fa5::t_1b6731258f6398 1-154
+docker/master/ca-bootstrap.sh
+  s_a054947a303fa5::t_1b6731258f6398 8-10,33-39,44-51
+test/shell/openvoxdb_bootstrap.sh
+  s_a054947a303fa5::t_51963b6c750cd7 61
+README.md
+  s_a054947a303fa5::t_caf01ef949004f 280-285
+  s_a054947a303fa5::t_98a76b72891812 279
+docker/Dockerfile.passenger
+  s_a054947a303fa5::t_dcab0f5f1ae41d 83
+docker/Dockerfile
+  s_a054947a303fa5::t_64ad403bf7c927 23-24,26
+  s_a054947a303fa5::t_dcab0f5f1ae41d 42
+docker/docker-compose.yml
+  s_a054947a303fa5::t_dcab0f5f1ae41d 137-138
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "394ec75f694e592651ad1264c7f8e7ee192e4677",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
