@@ -1,0 +1,25 @@
+lib/puppet/application/master.rb
+  s_a054947a303fa5::t_9237c11c69b997 3,177-191
+lib/puppet/webrick_server/daemon.rb
+  s_a054947a303fa5::t_9237c11c69b997 25-33
+lib/puppet/network/server.rb
+  s_a054947a303fa5::t_9237c11c69b997 39-44
+lib/puppet/network/http/webrick/rest.rb
+  s_a054947a303fa5::t_9237c11c69b997 48-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "bffa3347128e50aff30031fb940382352a892007",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
