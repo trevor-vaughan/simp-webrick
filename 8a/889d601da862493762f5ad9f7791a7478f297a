@@ -1,0 +1,25 @@
+README.md
+  s_a054947a303fa5::t_83346a75cb502f 82-91
+lib/puppet/network/authconfig.rb
+  s_a054947a303fa5::t_83346a75cb502f 25
+lib/puppet/network/http/api/master/v3.rb
+  s_a054947a303fa5::t_83346a75cb502f 10-18,20-41,44-47
+test/integration.sh
+  s_a054947a303fa5::t_8235765b72658f 613-626,645-669
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "8a889d601da862493762f5ad9f7791a7478f297a",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
