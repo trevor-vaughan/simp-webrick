@@ -1,0 +1,21 @@
+simp-webrick.gemspec
+  s_a054947a303fa5::t_086823efe4a3b0 19
+k8s/puppet-master.yml
+  s_a054947a303fa5::t_64ad403bf7c927 27-31,56,59-67,76,79-87
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "a5543ce9347ed24304cdf5ac7beedbb64fb193b2",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
