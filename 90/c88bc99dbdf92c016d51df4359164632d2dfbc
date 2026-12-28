@@ -1,0 +1,45 @@
+puppet_server
+  s_a054947a303fa5::t_ff9f5e7b58167a 6
+lib/puppet/network/http/webrick.rb
+  s_a054947a303fa5::t_ff9f5e7b58167a 45-64,69-71,85,94,120
+lib/puppet/application/master.rb
+  s_a054947a303fa5::t_ff9f5e7b58167a 1-189,191-202,204-209,211-289
+  s_a054947a303fa5::t_f157abfc69ffba 190,203,210
+docker/docker-compose.yml
+  s_a054947a303fa5::t_62a859154d07f2 84-116
+docker/Dockerfile
+  s_a054947a303fa5::t_ab6a6f552950b3 13-16,18,20,22-39,42-43
+lib/puppet/network/http/webrick/rest.rb
+  s_a054947a303fa5::t_ff9f5e7b58167a 101-104
+lib/puppet/ssl/host.rb
+  s_a054947a303fa5::t_ff9f5e7b58167a 364-369,371-373
+test/integration.sh
+  s_a054947a303fa5::t_62a859154d07f2 59-60,151,222-224,785-881
+  s_a054947a303fa5::t_f934c9740dc7cd 882-883
+docker/master/entrypoint-webrick.sh
+  s_a054947a303fa5::t_ab6a6f552950b3 1-32
+lib/puppet/webrick_server/daemon.rb
+  s_a054947a303fa5::t_ff9f5e7b58167a 11-13,20,22-31,36,44-49
+lib/puppet/master_defaults.rb
+  s_a054947a303fa5::t_ff9f5e7b58167a 23,25-27,32-33
+lib/puppet/network/server.rb
+  s_a054947a303fa5::t_ff9f5e7b58167a 36-44
+README.md
+  s_a054947a303fa5::t_f82ecaac201248 28,113,115,158,162-167,170-187,192,198,221,244-249,253-267,306-307
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "90c88bc99dbdf92c016d51df4359164632d2dfbc",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
