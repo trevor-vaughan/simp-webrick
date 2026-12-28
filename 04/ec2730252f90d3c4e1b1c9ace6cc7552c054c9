@@ -1,0 +1,29 @@
+docker/master/ca-bootstrap.sh
+  s_a054947a303fa5::t_2197f5699c7ee3 10,14-16,34-35,49-61,64,84,105,194
+test/integration.sh
+  s_a054947a303fa5::t_75f91182709b8d 55-57,199,221,295-319,354-357,359-365,384-385,393,395,397-398,401,404,407-413,415-420,431,444,451,465-478,480-484,491,570-574,800,802,944,948,957,959,1075-1079,1081-1082,1084
+docker/openvoxdb/bootstrap-certs.sh
+  s_a054947a303fa5::t_2197f5699c7ee3 7,16,18,43-44,56-63,66,81,103
+docker/ca/config.yaml
+  s_a054947a303fa5::t_2197f5699c7ee3 1-29
+docker/docker-compose.yml
+  s_a054947a303fa5::t_2197f5699c7ee3 4-7,9-10,12-14,19-20,22
+docker/master/apache.conf
+  s_a054947a303fa5::t_2197f5699c7ee3 54-61,63-64,69-71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "04ec2730252f90d3c4e1b1c9ace6cc7552c054c9",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
