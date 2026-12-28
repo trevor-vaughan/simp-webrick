@@ -1,0 +1,21 @@
+test/integration.sh
+  s_a054947a303fa5::t_f882584f696634 123-146,155,162-170,194-198,209-212,214-215,218-220
+  s_a054947a303fa5::t_dd018f92e54d49 474-496
+  s_a054947a303fa5::t_64f3fe8b078f1d 497
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "fc07a91513362ed7bc7fbd324195fd8b5ba317bb",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
