@@ -1,0 +1,32 @@
+lib/puppet/network/http/api/master/v3.rb
+  s_a054947a303fa5::t_8125c410e9d279 23-25
+ext/rack/config_master.ru
+  s_a054947a303fa5::t_8125c410e9d279 41-43,92-95
+  s_a054947a303fa5::t_6c5af9a246a284 86-91,96
+lib/puppet/application/master.rb
+  s_a054947a303fa5::t_8125c410e9d279 286-290
+test/code/environments/production/modules/smoke/manifests/init.pp
+  s_a054947a303fa5::t_2e1981703c10e8 20-24
+docker/Dockerfile.passenger
+  s_a054947a303fa5::t_2e1981703c10e8 46-54
+README.md
+  s_a054947a303fa5::t_2e1981703c10e8 95-100
+test/integration.sh
+  s_a054947a303fa5::t_232678450ca38b 1079-1147,1157
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b2ec4dd865fd63580b2582b64e657593550191df",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
