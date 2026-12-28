@@ -1,0 +1,28 @@
+test/shell/crl_signature.sh
+  s_a054947a303fa5::t_2ed323ebe2a29d 2-46
+  s_a054947a303fa5::t_deffe982226c31 1
+test/ruby/rack_error_body.rb
+  s_a054947a303fa5::t_2ed323ebe2a29d 1-38
+README.md
+  s_a054947a303fa5::t_3b10ee97f1f7f9 70,87-89,303-310,348-352
+test/ruby/csr_generation.rb
+  s_a054947a303fa5::t_2ed323ebe2a29d 6,17,20,48
+test/integration.sh
+  s_a054947a303fa5::t_3b10ee97f1f7f9 211-214,293-295,297-298,302-326,657-666,702-709,862-869,914-916,932-982,990-1018,1020-1021
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "5c2bf483beec8423e788cf662f64b6a127038a41",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
