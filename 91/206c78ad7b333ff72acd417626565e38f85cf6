@@ -1,0 +1,25 @@
+test/ruby/csr_generation.rb
+  s_a054947a303fa5::t_b5d5125ef8b6ff 38
+  s_a054947a303fa5::t_28929e3356da93 7-8
+  s_a054947a303fa5::t_0521232116c363 1-6,9-37,39-48
+lib/puppet/ssl/certificate_request.rb
+  s_a054947a303fa5::t_28929e3356da93 5-9
+test/integration.sh
+  s_a054947a303fa5::t_b5d5125ef8b6ff 780-803
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "91206c78ad7b333ff72acd417626565e38f85cf6",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
