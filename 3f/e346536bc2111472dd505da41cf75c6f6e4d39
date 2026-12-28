@@ -1,0 +1,35 @@
+k8s/puppet-ca.yml
+  s_a054947a303fa5::t_c11dfe0c527cb1 8-12,30-31,59-60,62-63
+.github/workflows/ci.yml
+  s_a054947a303fa5::t_0e84af900ecbe2 19,22,28,34,43,61,64
+simp-webrick.gemspec
+  s_a054947a303fa5::t_0e84af900ecbe2 19
+rakelib/test.rake
+  s_a054947a303fa5::t_0e84af900ecbe2 8-9
+docker/openvoxdb/bootstrap-certs.sh
+  s_a054947a303fa5::t_0e84af900ecbe2 112-114
+README.md
+  s_a054947a303fa5::t_c11dfe0c527cb1 24,29,97-99,127-131,227-231,271-280,364-366,373-374
+  s_a054947a303fa5::t_b0d3c6b9712491 21
+docker/master/ca-bootstrap.sh
+  s_a054947a303fa5::t_0e84af900ecbe2 72-80,82-85,115,117-121,125,130-134
+docker/docker-compose.yml
+  s_a054947a303fa5::t_c11dfe0c527cb1 12-16,53-56,123
+  s_a054947a303fa5::t_20f3e9217c66f1 49-52,57
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3fe346536bc2111472dd505da41cf75c6f6e4d39",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
