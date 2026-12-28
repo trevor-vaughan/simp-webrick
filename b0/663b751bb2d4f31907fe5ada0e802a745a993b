@@ -1,0 +1,31 @@
+docker/openvoxdb/bootstrap-certs.sh
+  s_a054947a303fa5::t_e56baabb55c2c6 72-79,81-83,123-124
+test/shell/bootstrap_failures.sh
+  s_a054947a303fa5::t_a0a412b1bf4d94 6-8,56-72
+  s_a054947a303fa5::t_6145aa7caa6ce4 73
+test/integration.sh
+  s_a054947a303fa5::t_5942343cd5fc10 775-787
+  s_a054947a303fa5::t_a0a412b1bf4d94 103,112,1121-1122
+  s_a054947a303fa5::t_b1ff0d27c525e7 1120
+test/shell/openvoxdb_bootstrap.sh
+  s_a054947a303fa5::t_a0a412b1bf4d94 1-81,83-91
+  s_a054947a303fa5::t_5942343cd5fc10 82
+README.md
+  s_a054947a303fa5::t_92477f242cf70c 279
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b0663b751bb2d4f31907fe5ada0e802a745a993b",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
