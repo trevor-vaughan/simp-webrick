@@ -1,0 +1,27 @@
+docker/master/apache.conf
+  s_a054947a303fa5::t_dd018f92e54d49 36-38,54-56,58-75
+docker/master/entrypoint.sh
+  s_a054947a303fa5::t_dd018f92e54d49 179-182
+  s_a054947a303fa5::t_025c4e2b33900e 42-47,50-54,84-92,112-123,208-240,244-247
+docker/openvoxdb/bootstrap-certs.sh
+  s_a054947a303fa5::t_025c4e2b33900e 25,27-31,41-46,49-52,62-87,89-102
+  s_a054947a303fa5::t_34502aebe1c99b 88
+docker/docker-compose.yml
+  s_a054947a303fa5::t_3c286b19c34878 43-45
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "aa93a7f6e7636fdbafd5c3a970afe364a18851e0",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
