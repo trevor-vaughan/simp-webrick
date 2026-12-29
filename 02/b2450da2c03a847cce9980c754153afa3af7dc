@@ -1,0 +1,24 @@
+lib/puppet/network/http/webrick/rest.rb
+  s_a054947a303fa5::t_0a56c00d1ac531 11-14,52-62
+test/integration.sh
+  s_a054947a303fa5::t_54b00b62cea9b5 993,996-997,1000-1002,1005,1008-1009,1011-1012,1014
+  s_a054947a303fa5::t_0a56c00d1ac531 990-992,994-995,998-999,1003-1004,1006-1007,1010,1013,1015
+README.md
+  s_a054947a303fa5::t_1f37f3fafe8bf3 118-122
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "02b2450da2c03a847cce9980c754153afa3af7dc",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
