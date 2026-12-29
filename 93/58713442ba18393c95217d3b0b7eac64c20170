@@ -1,0 +1,27 @@
+docker/Dockerfile.passenger
+  s_a054947a303fa5::t_7f48f9ae663260 10
+README.md
+  s_a054947a303fa5::t_7f48f9ae663260 193-196,309,312-314
+lib/puppet/application/master.rb
+  s_a054947a303fa5::t_7f48f9ae663260 90
+docker/Dockerfile
+  s_a054947a303fa5::t_7f48f9ae663260 8
+test/integration.sh
+  s_a054947a303fa5::t_7f48f9ae663260 412-425
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "9358713442ba18393c95217d3b0b7eac64c20170",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
