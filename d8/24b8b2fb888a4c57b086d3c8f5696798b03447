@@ -1,0 +1,30 @@
+README.md
+  s_a054947a303fa5::t_8cb1a23437619c 270-272
+k8s/minikube-deploy.sh
+  s_a054947a303fa5::t_8cb1a23437619c 57,166-172
+  s_a054947a303fa5::t_c47cd73c8651ba 173
+k8s/postgres.yml
+  s_a054947a303fa5::t_8cb1a23437619c 39-43
+test/integration.sh
+  s_a054947a303fa5::t_8cb1a23437619c 214-216
+docker/docker-compose.yml
+  s_a054947a303fa5::t_8cb1a23437619c 104-106,133
+k8s/openvoxdb.yml
+  s_a054947a303fa5::t_8cb1a23437619c 49-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "d824b8b2fb888a4c57b086d3c8f5696798b03447",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
