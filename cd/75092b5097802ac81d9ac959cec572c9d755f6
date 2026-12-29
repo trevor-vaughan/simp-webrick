@@ -1,0 +1,24 @@
+test/integration.sh
+  s_a054947a303fa5::t_6410391ee063a5 826-852,1011-1014
+  s_a054947a303fa5::t_d8dcbda8d23dae 1015
+docker/master/apache.conf
+  s_a054947a303fa5::t_249afbb07ea8b9 43-51
+README.md
+  s_a054947a303fa5::t_6410391ee063a5 118-123
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "cd75092b5097802ac81d9ac959cec572c9d755f6",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
