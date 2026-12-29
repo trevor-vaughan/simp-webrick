@@ -1,0 +1,22 @@
+test/shell/daemonized_start.sh
+  s_a054947a303fa5::t_de8f1193161cfd 32,54,58-60
+  s_a054947a303fa5::t_1f50a60cd4cbbf 1-31,33-53,55-57,61-80
+test/integration.sh
+  s_a054947a303fa5::t_bf2b3daad70a99 1180-1182
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "7de045fe3fd7abbbcf0f253d97caee2b2ffc5687",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
