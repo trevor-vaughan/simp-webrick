@@ -1,0 +1,28 @@
+test/integration.sh
+  s_a054947a303fa5::t_c6a6e1f4c14871 1424-1426
+lib/puppet/network/http/handler.rb
+  s_a054947a303fa5::t_c58b4afddf631a 5-7,15-36,80-83
+test/ruby/server_ssl_context.rb
+  s_a054947a303fa5::t_3f6b212ce8b3e0 31-33,37,45
+  s_a054947a303fa5::t_4d09600c4a83d5 1-30,34-36,38-44,46-68
+lib/puppet/network/http/file_backed.rb
+  s_a054947a303fa5::t_c58b4afddf631a 1-49
+lib/puppet/network/http/rack/peer_certificate.rb
+  s_a054947a303fa5::t_c58b4afddf631a 4,23-26,33,54-56
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "59cdea09c230ca6f466ebd39c12f84f556400c67",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
