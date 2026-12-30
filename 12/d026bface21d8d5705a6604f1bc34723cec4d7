@@ -1,0 +1,21 @@
+README.md
+  s_a054947a303fa5::t_10cef0f7561ff7 380-389
+ext/puma/puma.rb
+  s_a054947a303fa5::t_b6650882062f39 15-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "12d026bface21d8d5705a6604f1bc34723cec4d7",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
