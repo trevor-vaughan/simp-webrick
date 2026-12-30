@@ -1,0 +1,21 @@
+docker/master/apache.conf
+  s_a054947a303fa5::t_1da6d1f2109dea 5-10
+test/integration.sh
+  s_a054947a303fa5::t_905770f6525f01 1414-1426
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e1334c291d2ff5eb7bfcc5bd599328678b87c8b4",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
