@@ -1,0 +1,32 @@
+test/integration.sh
+  s_a054947a303fa5::t_ac0e2771ee0f1c 1417-1420
+README.md
+  s_a054947a303fa5::t_7acedb9faabc22 470-496
+docker/docker-compose.yml
+  s_a054947a303fa5::t_782083085422bd 112
+test/performance.rb
+  s_a054947a303fa5::t_f5f8c780fd31f6 1-61,63-132,137-310,314-396,398-407
+  s_a054947a303fa5::t_782083085422bd 311-313,397
+  s_a054947a303fa5::t_57b1a4d04755e6 133-136
+  s_a054947a303fa5::t_297db2f23219a6 62
+.gitignore
+  s_a054947a303fa5::t_ac0e2771ee0f1c 5
+rakelib/test.rake
+  s_a054947a303fa5::t_ac0e2771ee0f1c 21-33
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3669fc55d0fef67fa11c6ac492d3fbba7c2c5198",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
