@@ -1,0 +1,25 @@
+lib/puppet/application/master.rb
+  s_a054947a303fa5::t_acab4f4e247b58 138-141
+ext/rack/config_master.ru
+  s_a054947a303fa5::t_acab4f4e247b58 33-37
+test/ruby/feature_cache.rb
+  s_a054947a303fa5::t_47e359e27ef14b 1-49
+test/integration.sh
+  s_a054947a303fa5::t_7205a0835f4538 1417-1423
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "67c7771f9fbce4722b4eb1173c2601980ccbe6c4",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
