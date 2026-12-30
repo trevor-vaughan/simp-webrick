@@ -1,0 +1,23 @@
+test/performance.rb
+  s_a054947a303fa5::t_0c9b6881f456d1 19-20,342-347
+  s_a054947a303fa5::t_9cff4203035b86 12-16,192-195,198-208,210-216,232-235,249-256,258,264-266,355-356,361,363-364
+  s_a054947a303fa5::t_8deecdf662d13e 267
+README.md
+  s_a054947a303fa5::t_2718f668e8efe7 478-483,493,502-507
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4f11cd4d9d95c0d52655c78905d50baf40c2576a",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
