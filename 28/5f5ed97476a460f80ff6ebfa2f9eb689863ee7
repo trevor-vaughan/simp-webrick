@@ -1,0 +1,59 @@
+test/integration.sh
+  s_a054947a303fa5::t_ac0e2771ee0f1c 1440-1443
+  s_a054947a303fa5::t_7205a0835f4538 1430-1436
+  s_a054947a303fa5::t_c6a6e1f4c14871 1437-1439
+  s_a054947a303fa5::t_905770f6525f01 1414-1426
+README.md
+  s_a054947a303fa5::t_7acedb9faabc22 480-487,494-502,504-511
+  s_a054947a303fa5::t_2718f668e8efe7 488-493,503,512-517
+  s_a054947a303fa5::t_10cef0f7561ff7 380-389
+docker/docker-compose.yml
+  s_a054947a303fa5::t_782083085422bd 112
+test/performance.rb
+  s_a054947a303fa5::t_f5f8c780fd31f6 1-11,17-18,21-64,66-135,140-191,196-197,209,217-231,236-246,247-248,257,259-263,268-332,336-341,348-354,357-360,362,365-424,426-435
+  s_a054947a303fa5::t_782083085422bd 333-335,425
+  s_a054947a303fa5::t_57b1a4d04755e6 136-139
+  s_a054947a303fa5::t_297db2f23219a6 65
+  s_a054947a303fa5::t_0c9b6881f456d1 19-20,342-347
+  s_a054947a303fa5::t_9cff4203035b86 12-16,192-195,198-208,210-216,232-235,249-256,258,264-266,355-356,361,363-364
+  s_a054947a303fa5::t_8deecdf662d13e 267
+.gitignore
+  s_a054947a303fa5::t_ac0e2771ee0f1c 5
+rakelib/test.rake
+  s_a054947a303fa5::t_ac0e2771ee0f1c 21-33
+lib/puppet/application/master.rb
+  s_a054947a303fa5::t_acab4f4e247b58 138-141
+ext/rack/config_master.ru
+  s_a054947a303fa5::t_acab4f4e247b58 33-37
+test/ruby/feature_cache.rb
+  s_a054947a303fa5::t_47e359e27ef14b 1-49
+lib/puppet/network/http/handler.rb
+  s_a054947a303fa5::t_c58b4afddf631a 5-7,15-36,80-83
+test/ruby/server_ssl_context.rb
+  s_a054947a303fa5::t_3f6b212ce8b3e0 31-33,37,45
+  s_a054947a303fa5::t_4d09600c4a83d5 1-30,34-36,38-44,46-68
+lib/puppet/network/http/file_backed.rb
+  s_a054947a303fa5::t_c58b4afddf631a 1-49
+lib/puppet/network/http/rack/peer_certificate.rb
+  s_a054947a303fa5::t_c58b4afddf631a 4,23-26,33,54-56
+docker/master/apache.conf
+  s_a054947a303fa5::t_1da6d1f2109dea 5-10
+ext/puma/puma.rb
+  s_a054947a303fa5::t_b6650882062f39 15-19
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "285f5ed97476a460f80ff6ebfa2f9eb689863ee7",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}

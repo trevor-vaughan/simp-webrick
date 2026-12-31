@@ -1,0 +1,36 @@
+lib/puppet/network/http/webrick.rb
+  s_a054947a303fa5::t_e7da75f1451885 6-7,111-114,116-121,123-133
+test/ruby/failure_paths.rb
+  s_a054947a303fa5::t_e7da75f1451885 1-2
+test/integration.sh
+  s_a054947a303fa5::t_d37be6bc9edbfc 1167,1170,1435-1436,1445-1446
+  s_a054947a303fa5::t_8cb1a23437619c 214-216
+README.md
+  s_a054947a303fa5::t_55a12a5cf5f0f0 232-235
+  s_a054947a303fa5::t_8cb1a23437619c 270-272
+k8s/minikube-deploy.sh
+  s_a054947a303fa5::t_8cb1a23437619c 57,166-172
+  s_a054947a303fa5::t_c47cd73c8651ba 173
+k8s/postgres.yml
+  s_a054947a303fa5::t_8cb1a23437619c 39-43
+docker/docker-compose.yml
+  s_a054947a303fa5::t_8cb1a23437619c 104-106,133
+k8s/openvoxdb.yml
+  s_a054947a303fa5::t_8cb1a23437619c 49-53
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "3009f57d7039858804504fd79cda3a555af2c7a4",
+  "prompts": {},
+  "sessions": {
+    "s_a054947a303fa5": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "2a1b8a35-9b40-4145-b5ca-35963dd735b9",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "LLM (riotbox) <llm@riotbox>"
+    }
+  }
+}
