@@ -1164,10 +1164,10 @@ else
     # running must keep serving.  crl.pem is Puppet's hostcrl, a link to the
     # CA's CRL; taking the link away leaves the CRL itself untouched.
     _wr_ssl=/etc/puppetlabs/puppet/ssl
-    _wr_refusals_before=$(wr_log_count "there is no CRL at")
+    _wr_refusals_before=$(wr_log_count "The CRL is missing from")
     "$_ENGINE" exec "$WEBRICK_CONTAINER" \
         sh -c "mv $_wr_ssl/crl.pem /tmp/crl.pem.aside && kill -USR1 1" || true
-    if wr_log_grows "there is no CRL at" "$_wr_refusals_before"; then
+    if wr_log_grows "The CRL is missing from" "$_wr_refusals_before"; then
         pass "WEBrick: reload without a CRL is refused"
     else
         fail "WEBrick: reload without a CRL is refused" \
@@ -1258,14 +1258,6 @@ else
     run_checks "Reload state" test/ruby/server_reload.rb \
         "$_ENGINE" exec -i "$WEBRICK_CONTAINER" /opt/puppetlabs/puppet/bin/ruby -
 fi
-
-# ═════════════════════════════════════════════════════════════════════════════
-# Group 9 — CSR generation in the master's Ruby library
-# ═════════════════════════════════════════════════════════════════════════════
-printf '\n# Group 9 — CSR generation in the master'"'"'s Ruby library\n'
-
-run_checks "CSR" test/ruby/csr_generation.rb \
-    exec_master_i /opt/puppetlabs/puppet/bin/ruby -
 
 # ═════════════════════════════════════════════════════════════════════════════
 # Group 10 — Error responses and CRL validation in the master image
@@ -1440,8 +1432,8 @@ else
             "exit=$_bad_auth_rc; last lines: $(tail -n 2 <<< "$_bad_auth_out" | tr '\n' ' ')"
     fi
 
-    # The same again with an empty ssldir: no certificate and no CA
-    # certificate.  It must exit and say where both come from.
+    # The same again with an empty ssldir: no key, no certificate and no CA
+    # certificate.  It must exit and say where they come from.
     _no_cert_rc=0
     _no_cert_out=$("$_ENGINE" exec "$WEBRICK_CONTAINER" bash -c '
         d=$(mktemp -d) &&
@@ -1450,8 +1442,8 @@ else
             --confdir /etc/puppetlabs/puppet --ssldir "$d/ssl" --vardir "$d/var" \
             --logdir "$d/log" --rundir "$d/run" --serverport 8999' 2>&1) || _no_cert_rc=$?
     if [ "$_no_cert_rc" -eq 1 ] \
-            && grep -qF "Could not find a certificate for puppet.webrick.localdomain" <<< "$_no_cert_out" \
-            && grep -qF "obtain both from the CA service" <<< "$_no_cert_out"; then
+            && grep -qF "The CA certificates are missing from" <<< "$_no_cert_out" \
+            && grep -qF "from the CA service before starting it" <<< "$_no_cert_out"; then
         pass "WEBrick: a missing certificate stops the server at startup"
     else
         fail "WEBrick: a missing certificate stops the server at startup" \

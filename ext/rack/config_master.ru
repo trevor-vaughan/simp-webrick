@@ -22,18 +22,6 @@ ARGV << "--no-daemonize"
 # Initialize Puppet
 require 'puppet'
 
-# Puppet 8 pre-loads puppet/ssl/certificate and puppet/ssl/certificate_request
-# via require_relative (absolute paths), bypassing our $LOAD_PATH prepend.
-# Use `load` to force our custom versions to reopen those classes and add
-# the Indirector support that the rest of this library depends on.
-[
-  'puppet/ssl/certificate',
-  'puppet/ssl/certificate_request',
-].each do |lib|
-  load(File.join('/usr/share/puppet_webrick/lib', lib + '.rb'))
-end
-
-require 'puppet/ssl/host'
 require 'puppet/network/http/rack'
 
 # Initialize settings/logs
@@ -79,9 +67,6 @@ Puppet::Node::Facts.prepend(Module.new do
     super
   end
 end)
-
-# Ensure we are NOT a CA
-Puppet::SSL::Host.ca_location = :none
 
 # Puppet recognises its certificate extensions (pp_role, pp_cli_auth, ...) only
 # once their OIDs are registered.  Unregistered, every client certificate

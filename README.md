@@ -229,6 +229,10 @@ its `ssldir` (`/etc/puppetlabs/puppet/ssl` as root, otherwise
 | `certs/ca.pem`                | The CA certificate                                  |
 | `crl.pem`                     | The CA's revocation list; the server refuses to start without it unless `certificate_revocation` is `false` |
 
+The server checks them when it starts and when it reloads: the certificate must
+match the key and verify against the CA certificate and the CRL, so a server
+whose own certificate has been revoked does not start.
+
 A host that is already enrolled as an agent has all four.  Started as root, the
 server switches to the `puppet` user (`--user`, `--group`), which must be able to
 read them.  Send the process `SIGHUP` after replacing any of them; the

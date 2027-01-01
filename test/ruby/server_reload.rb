@@ -20,7 +20,6 @@ Puppet.initialize_settings(['--confdir', '/etc/puppetlabs/puppet',
                             '--vardir', '/opt/puppetlabs/server/data/puppetmaster',
                             '--logdir', File.join(scratch, 'log'), '--rundir', File.join(scratch, 'run')])
 require 'puppet/master_defaults' # the listener's own settings; they read others as they load
-require 'simp/puppet_extensions' # as the standalone master loads it; Key needs its Base#ca?
 
 checks = 0
 check = lambda do |desc, ok|

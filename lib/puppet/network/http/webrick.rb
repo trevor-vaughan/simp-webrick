@@ -3,9 +3,8 @@ require 'webrick/https'
 require 'puppet/network/http/webrick/rest'
 require 'thread'
 
-require 'puppet/ssl/certificate'
-require 'puppet/ssl/certificate_revocation_list'
-require 'puppet/ssl/configuration'
+require 'puppet/ssl'
+require 'puppet/x509'
 
 class Puppet::Network::HTTP::WEBrick
   CIPHERS = "EDH+CAMELLIA:EDH+aRSA:EECDH+aRSA+AESGCM:EECDH+aRSA+SHA384:EECDH+aRSA+SHA256:EECDH:+CAMELLIA256:+AES256:+CAMELLIA128:+AES128:+SSLv3:!aNULL:!eNULL:!LOW:!3DES:!MD5:!EXP:!PSK:!DSS:!RC4:!SEED:!IDEA:!ECDSA:kEDH:CAMELLIA256-SHA:AES256-SHA:CAMELLIA128-SHA:AES128-SHA"
@@ -50,7 +49,6 @@ class Puppet::Network::HTTP::WEBrick
 
     # Raises while the current listener is still untouched if the files on disk
     # are unusable.
-    Puppet::SSL::Host.reset
     setup_ssl
 
     # The old server drains on its own thread: waiting for it here would let one
@@ -110,32 +108,28 @@ class Puppet::Network::HTTP::WEBrick
     ]
   end
 
-  # Add all of the ssl cert information.
+  # The listener's TLS settings, from the key, certificate, CA certificate and
+  # CRL on disk.  Puppet loads and checks them: all must be present (the CRL
+  # unless certificate_revocation is false), the certificate must match the
+  # key, and it must verify against the CA and the CRL.
   def setup_ssl
-    results = {}
+    begin
+      context = Puppet::SSL::SSLProvider.new.load_context(
+        password: Puppet::X509::CertProvider.new.load_private_key_password)
+    rescue Puppet::Error => detail
+      raise Puppet::Error, _("%{detail}. This server is not a certificate authority: obtain its key and certificate, the CA certificate and the CRL from the CA service before starting it.") % { detail: detail }
+    end
 
-    host = Puppet::SSL::Host.localhost
-
-    raise Puppet::Error, _("Could not find a certificate for %{host} in %{certdir}, or the CA certificate at %{localcacert}. This server is not a certificate authority: obtain both from the CA service before starting it.") % { host: host.name, certdir: Puppet[:certdir], localcacert: Puppet[:localcacert] } unless host.certificate
-
-    results[:SSLPrivateKey] = host.key.content
-    results[:SSLCertificate] = host.certificate.content
-    results[:SSLStartImmediately] = false
-    results[:SSLEnable] = true
-
-    results[:SSLCACertificateFile] = ssl_configuration.ca_auth_file
-    results[:SSLVerifyClient] = OpenSSL::SSL::VERIFY_PEER
-
-    results[:SSLCertificateStore] = host.ssl_store
-
-    results
-  end
-
-  private
-
-  def ssl_configuration
-    @ssl_configuration ||= Puppet::SSL::Configuration.new(
-      Puppet[:localcacert],
-      :ca_auth_file  => Puppet[:ssl_server_ca_auth])
+    {
+      :SSLEnable => true,
+      :SSLStartImmediately => false,
+      :SSLPrivateKey => context.private_key,
+      :SSLCertificate => context.client_cert,
+      :SSLCACertificateFile => Puppet[:localcacert],
+      :SSLCertificateStore => context.store,
+      # A client need not present a certificate, but one it does present must
+      # verify against the store.
+      :SSLVerifyClient => OpenSSL::SSL::VERIFY_PEER,
+    }
   end
 end
