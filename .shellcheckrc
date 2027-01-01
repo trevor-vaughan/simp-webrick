@@ -1,0 +1,2 @@
+# Follow the "source=" directives, so variables set for a sourced script count as used.
+external-sources=true

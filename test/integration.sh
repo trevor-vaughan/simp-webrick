@@ -295,7 +295,7 @@ run_master_agent() {
         --server    puppet.passenger.localdomain \
         --ca_server puppet.passenger.localdomain \
         --certname  puppet.passenger.localdomain \
-        "$@" 2>&1
+        2>&1
 }
 
 # Requests to the CA from the host are verified against the CA certificate the
@@ -953,7 +953,8 @@ AGENT4_OUT=$(run_agent --waitforcert 30) || AGENT4_EXIT=$?
 
 [[ "$AGENT4_EXIT" =~ ^(0|2)$ ]] \
     && pass "Client re-bootstrap after revocation exits 0 or 2" \
-    || fail "Client re-bootstrap after revocation exits 0 or 2" "exit code: $AGENT4_EXIT"
+    || fail "Client re-bootstrap after revocation exits 0 or 2" \
+         "exit=$AGENT4_EXIT; last lines: $(tail -3 <<< "$AGENT4_OUT" | tr '\n' ' ')"
 
 # After both master and client exported their resources into PuppetDB,
 # the client should have collected the master's exported file.

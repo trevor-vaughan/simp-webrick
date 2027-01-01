@@ -60,7 +60,7 @@ COPY ext/rack/config_master.ru /usr/share/puppet/server/config.ru
 RUN chown -R puppet:puppet /usr/share/puppet
 
 # Use the master-specific Apache config (includes ProxyPass for Go CA).
-ADD docker/master/apache.conf /etc/httpd/conf.d/puppet_apache.conf
+COPY docker/master/apache.conf /etc/httpd/conf.d/puppet_apache.conf
 
 # Enable proxy modules (needed for ProxyPass to Go CA).
 # mod_proxy and mod_proxy_http are included in the httpd package; ensure loaded.
@@ -83,7 +83,7 @@ RUN mkdir -p /etc/puppetlabs/puppet/ssl/certificate_requests && \
 # New entrypoint: bootstraps certs from Go CA before starting Apache.
 COPY docker/ca-enrol.sh /usr/local/lib/ca-enrol.sh
 COPY docker/master/ca-bootstrap.sh /usr/local/lib/ca-bootstrap.sh
-ADD docker/master/entrypoint.sh /usr/local/entrypoint.sh
+COPY docker/master/entrypoint.sh /usr/local/entrypoint.sh
 RUN chmod +x /usr/local/entrypoint.sh
 
 CMD ["/usr/local/entrypoint.sh"]
