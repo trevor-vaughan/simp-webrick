@@ -17,4 +17,9 @@ class smoke {
   }
 
   File <<| tag == 'node_export' |>>
+
+  # Shows whether the master read the extensions of the client's certificate.
+  if $trusted['extensions']['pp_role'] {
+    notify { "role_from_certificate: ${trusted['extensions']['pp_role']}": }
+  }
 }

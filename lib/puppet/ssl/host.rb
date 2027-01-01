@@ -110,8 +110,8 @@ DOC
   end
 
   # Puppet::SSL::Host is actually indirected now so the original implementation
-  # has been moved into the certificate_status indirector.  This method is in-use
-  # in `puppet cert -c <certname>`.
+  # has been moved into the certificate_status indirector, which has no terminus
+  # on this master: the CA service handles certificate_status.
   def self.destroy(name)
     indirection.destroy(name)
   end
@@ -125,8 +125,8 @@ DOC
   end
 
   # Puppet::SSL::Host is actually indirected now so the original implementation
-  # has been moved into the certificate_status indirector.  This method does not
-  # appear to be in use in `puppet cert -l`.
+  # has been moved into the certificate_status indirector, which has no terminus
+  # on this master: the CA service handles certificate_status.
   def self.search(options = {})
     indirection.search("*", options)
   end
@@ -209,8 +209,8 @@ DOC
 The certificate retrieved from the master does not match the agent's private key. Did you forget to run as root?
 Certificate fingerprint: %{fingerprint}
 To fix this, remove the certificate from both the master and the agent and then start a puppet run, which will automatically regenerate a certificate.
-On the master:
-  puppet cert clean %{cert_name}
+On the CA (all certificate operations are handled by the Go puppet-ca service):
+  DELETE /puppet-ca/v1/certificate_status/%{cert_name}
 On the agent:
   1a. On most platforms: find %{ssl_dir} -name %{cert_name}.pem -delete
   1b. On Windows: del "%{cert_dir}\\%{cert_name}.pem" /f
@@ -236,8 +236,8 @@ CSR fingerprint: %{fingerprint}
 CSR public key: %{csr_public_key}
 Agent public key: %{agent_public_key}
 To fix this, remove the CSR from both the master and the agent and then start a puppet run, which will automatically regenerate a CSR.
-On the master:
-  puppet cert clean %{cert_name}
+On the CA (all certificate operations are handled by the Go puppet-ca service):
+  DELETE /puppet-ca/v1/certificate_status/%{cert_name}
 On the agent:
   1a. On most platforms: find %{ssl_dir} -name %{cert_name}.pem -delete
   1b. On Windows: del "%{cert_dir}\\%{cert_name}.pem" /f
@@ -360,19 +360,17 @@ ERROR_STRING
     # a lookup in the middle of setting our ssl connection.
     store.add_file(Puppet[:localcacert])
 
-    # If we're doing revocation and there's a CRL, add it to our store.
     if Puppet[:certificate_revocation]
-      if crl = Puppet::SSL::CertificateRevocationList.indirection.find(CA_NAME)
-        flags = OpenSSL::X509::V_FLAG_CRL_CHECK
-        if Puppet[:certificate_revocation] == :chain
-          flags |= OpenSSL::X509::V_FLAG_CRL_CHECK_ALL
-        end
+      crl = Puppet::SSL::CertificateRevocationList.indirection.find(CA_NAME)
+      raise Puppet::Error, _("Certificate revocation checking is enabled but there is no CRL at %{hostcrl}. Download it from the CA service (GET /puppet-ca/v1/certificate_revocation_list/ca), or set certificate_revocation = false to run without revocation checking.") % { hostcrl: Puppet[:hostcrl] } unless crl
 
-        store.flags = flags
-        store.add_crl(crl.content)
-      else
-        Puppet.debug _("Certificate revocation checking is enabled but a CRL cannot be found; CRL checking will not be performed.")
+      flags = OpenSSL::X509::V_FLAG_CRL_CHECK
+      if Puppet[:certificate_revocation] == :chain
+        flags |= OpenSSL::X509::V_FLAG_CRL_CHECK_ALL
       end
+
+      store.flags = flags
+      store.add_crl(crl.content)
     end
     store
   end

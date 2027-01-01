@@ -42,17 +42,37 @@ class Puppet::Network::HTTP::WEBrick
     @listening = false
   end
 
+  # Replace the listener with one built from the certificate, key and CRL now on
+  # disk.  A running SSL context cannot be changed, and it would keep accepting
+  # certificates revoked since it was built.
+  def reload(address, port)
+    raise _("WEBrick server is not listening") unless @listening
+
+    # Raises while the current listener is still untouched if the files on disk
+    # are unusable.
+    Puppet::SSL::Host.reset
+    setup_ssl
+
+    # The old server drains on its own thread: waiting for it here would let one
+    # stalled client keep the port closed.
+    retiring = @server
+    retiring.shutdown
+    sleep 0.01 until retiring.listeners.empty?
+    @listening = false
+    listen(address, port)
+  end
+
   def listening?
     @listening
   end
 
-  def wait_for_shutdown
-    @thread.join
+  # Returns nil if the server is still running after limit seconds.
+  def wait_for_shutdown(limit = nil)
+    @thread.join(limit)
   end
 
   # @api private
   def create_server(address, port)
-    address = nil if address == '*'
     arguments = {:BindAddress => address, :Port => port, :DoNotReverseLookup => true}
     arguments.merge!(setup_logger)
     arguments.merge!(setup_ssl)
@@ -61,6 +81,7 @@ class Puppet::Network::HTTP::WEBrick
 
     server = WEBrick::HTTPServer.new(arguments)
     server.ssl_context.ciphers = CIPHERS
+    server.ssl_context.min_version = OpenSSL::SSL::TLS1_2_VERSION
     server
   end
 
@@ -69,8 +90,7 @@ class Puppet::Network::HTTP::WEBrick
     # Make sure the settings are all ready for us.
     Puppet.settings.use(:main, :ssl, :application)
 
-    file = Puppet[:masterhttplog]
-    file = Puppet[:serverhttplog] if Puppet[:serverhttplog]
+    file = Puppet[:serverhttplog]
 
     # open the log manually to prevent file descriptor leak
     # webrick logged strings may contain UTF-8
@@ -94,18 +114,14 @@ class Puppet::Network::HTTP::WEBrick
   def setup_ssl
     results = {}
 
-    # Get the cached copy.  We know it's been generated, too.
     host = Puppet::SSL::Host.localhost
 
-    raise Puppet::Error, _("Could not retrieve certificate for %{host} and not running on a valid certificate authority") % { value0: host.name } unless host.certificate
+    raise Puppet::Error, _("Could not find a certificate for %{host} in %{certdir}, or the CA certificate at %{localcacert}. This server is not a certificate authority: obtain both from the CA service before starting it.") % { host: host.name, certdir: Puppet[:certdir], localcacert: Puppet[:localcacert] } unless host.certificate
 
     results[:SSLPrivateKey] = host.key.content
     results[:SSLCertificate] = host.certificate.content
     results[:SSLStartImmediately] = false
     results[:SSLEnable] = true
-    results[:SSLOptions] = OpenSSL::SSL::OP_NO_SSLv2 | OpenSSL::SSL::OP_NO_SSLv3
-
-    raise Puppet::Error, _("Could not find CA certificate") unless Puppet::SSL::Certificate.indirection.find(Puppet::SSL::CA_NAME)
 
     results[:SSLCACertificateFile] = ssl_configuration.ca_auth_file
     results[:SSLVerifyClient] = OpenSSL::SSL::VERIFY_PEER

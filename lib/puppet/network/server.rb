@@ -33,7 +33,19 @@ class Puppet::Network::Server
     @listening = false
   end
 
-  def wait_for_shutdown
-    @http_server.wait_for_shutdown
+  # Pick up the certificate, key and CRL now on disk.
+  def reload
+    raise _("Cannot reload -- not currently listening.") unless listening?
+    begin
+      @http_server.reload(address, port)
+    ensure
+      # A reload that fails after closing the old listener leaves none.
+      @listening = @http_server.listening?
+    end
+  end
+
+  # Returns nil if the server is still running after limit seconds.
+  def wait_for_shutdown(limit = nil)
+    @http_server.wait_for_shutdown(limit)
   end
 end

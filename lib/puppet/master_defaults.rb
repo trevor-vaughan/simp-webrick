@@ -20,30 +20,19 @@ module Puppet
 
   default_bindings[:certificate_revocation] = proc { Puppet[:certificate_revocation] }
 
-  settings_target = :master
+  settings.preferred_run_mode = 'server'
 
-  if settings[:serverport]
-    settings_target = :server
-  end
-
-  settings.preferred_run_mode = "#{settings_target}"
-
-  settings.define_settings(settings_target,
-    :"#{settings_target}httplog" => {
-      :default => "$logdir/#{settings_target}http.log",
+  settings.define_settings(:server,
+    :serverhttplog => {
+      :default => "$logdir/serverhttp.log",
       :type => :file,
       :owner => "service",
       :group => "service",
       :mode => "0660",
-      :desc => "Where the puppet #{settings_target} web server saves its access log. This is
-        only used when running a WEBrick puppet #{settings_target}. When puppet #{settings_target} is
+      :desc => "Where the puppet server web server saves its access log. This is
+        only used when running a WEBrick puppet server. When puppet server is
         running under a Rack server like Passenger, that web server will have
         its own logging behavior."
-    },
-    :ca => {
-      :default    => true,
-      :type       => :boolean,
-      :desc       => "Whether the #{settings_target} should function as a certificate authority.",
     }
   )
 
@@ -66,16 +55,9 @@ module Puppet
     }
   )
 
-  if settings[:ca]
-    settings[:csrdir] = "$ssldir/certificate_requests"
-    settings[:signeddir] = "$ssldir/signed"
-  end
-
   # Work around deprecation notices
   deprecated_settings_to_ignore = [
-    :ssl_server_ca_auth,
-    :rest_authconfig,
-    :authconfig
+    :ssl_server_ca_auth
   ]
 
   deprecated_settings_to_ignore.each do |setting|

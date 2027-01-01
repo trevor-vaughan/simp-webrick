@@ -1,0 +1,31 @@
+# Configuration for the vx-cadno CA in the development stacks (compose and
+# minikube).  Mounted over the image's /etc/vx-cadno/config.yaml, which it
+# replaces entirely.  Reference: vx-cadno docs/configuration.md.
+
+# CN of the CA certificate created on first start ("Puppet CA: <hostname>").
+hostname: puppet-ca.localdomain
+
+# DEVELOPMENT ONLY: sign without review every request whose name matches a
+# line of this allowlist (docker/ca/autosign.conf, mounted beside this file).
+# Anyone who can reach the CA can obtain a certificate for any such name not
+# yet issued, which includes the administrator name below until its owner has
+# enrolled.  Requests under other names wait for an administrator to sign them.
+autosign_config: /etc/vx-cadno/autosign.conf
+
+# Certificate names allowed to administer the CA (status, sign, revoke, clean).
+# Everything else is limited to the enrolment endpoints.
+puppet_server: puppet.passenger.localdomain
+
+# The certificate the CA's own listener presents, issued and renewed by the CA.
+# The names are what clients connect to: the compose/k8s service name, its
+# FQDN, and localhost for the published port and port-forwards.
+serving_cert:
+  certname: vx-cadno
+  names: [puppet-ca, puppet-ca.localdomain, localhost]
+  ttl: 2160h
+  renew_before: 720h
+  usages: [serverAuth]
+  store:
+    files:
+      cert: /etc/puppetlabs/puppet/ssl/serving_crt.pem
+      key: /etc/puppetlabs/puppet/ssl/serving_key.pem

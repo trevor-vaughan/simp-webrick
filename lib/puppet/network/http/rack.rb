@@ -23,9 +23,9 @@ class Puppet::Network::HTTP::Rack
       # Send a Status 500 Error on unhandled exceptions.
       response.status = 500
       response['Content-Type'] = 'text/plain'
-      response.write _("Internal Server Error: \"%{message}\"") % { message: detail.message }
-      response.write "\nBacktrace:\n" + detail.backtrace.join("\n")
-      # log what happened
+      # The message and backtrace go to the log only: they expose install
+      # paths and internals to clients that need not hold a certificate.
+      response.write _("Internal Server Error")
       Puppet.log_exception(detail, _("Puppet Server (Rack): Internal Server Error: Unhandled Exception: \"%{message}\"") % { message: detail.message })
     end
     response.finish

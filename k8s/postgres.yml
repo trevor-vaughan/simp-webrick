@@ -36,7 +36,11 @@ spec:
         - name: POSTGRES_USER
           value: openvoxdb
         - name: POSTGRES_PASSWORD
-          value: openvoxdb
+          valueFrom:
+            secretKeyRef:
+              # Created by minikube-deploy.sh with a generated password.
+              name: openvoxdb-postgres
+              key: password
         ports:
         - containerPort: 5432
         readinessProbe:

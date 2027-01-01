@@ -11,15 +11,12 @@ $0 = "puppet-master"
 
 # Configure Puppet settings
 ARGV.clear
-ARGV << "--rack"
 ARGV << "--confdir" << "/etc/puppetlabs/puppet"
 ARGV << "--vardir"  << "/opt/puppetlabs/server/data/puppetmaster"
 ARGV << "--logdir"  << "/var/log/puppetlabs/puppetmaster"
 ARGV << "--rundir"  << "/var/run/puppetlabs/puppetmaster"
 ARGV << "--codedir" << "/etc/puppetlabs/code"
 
-# Master-specific settings
-ARGV << "--no-ca"
 ARGV << "--no-daemonize"
 
 # Initialize Puppet
@@ -41,7 +38,9 @@ require 'puppet/network/http/rack'
 
 # Initialize settings/logs
 Puppet::Util::Log.newdestination(:console)
-Puppet.initialize_settings
+# Without the arguments Puppet would use the per-user defaults under
+# ~/.puppetlabs and ignore /etc/puppetlabs entirely.
+Puppet.initialize_settings(ARGV)
 
 if ENV['OPENVOXDB_HOST']
   Puppet[:storeconfigs] = true
@@ -83,5 +82,16 @@ end)
 
 # Ensure we are NOT a CA
 Puppet::SSL::Host.ca_location = :none
+
+# Puppet recognises its certificate extensions (pp_role, pp_cli_auth, ...) only
+# once their OIDs are registered.  Unregistered, every client certificate
+# appears to carry none: $trusted['extensions'] is empty and auth.conf
+# "extensions" rules never match.
+Puppet::SSL::Oids.register_puppet_oids
+Puppet::SSL::Oids.load_custom_oid_file(Puppet[:trusted_oid_mapping_file])
+
+# Load auth.conf now so that an unreadable or invalid file keeps the
+# application from starting, with the reason in the web server's error log.
+Puppet::Network::HTTP::API::Master::V3.authorization
 
 run Puppet::Network::HTTP::Rack.new

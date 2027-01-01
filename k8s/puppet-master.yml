@@ -24,8 +24,11 @@ spec:
         app: puppet-master
     spec:
       # Give the entrypoint time to bootstrap before the pod is declared ready.
-      # Both probes use exec+curl (matching the compose healthcheck) because the
-      # HTTPS cert is issued by our own CA (not trusted by the kubelet).
+      # Both probes ask the Rack application for something with the master's
+      # own certificate, as the compose healthcheck does: a request to
+      # /puppet-ca would be answered by Apache's proxy even when the application
+      # failed to start.  exec+curl because the kubelet cannot present that
+      # certificate, nor trust one issued by our own CA.
       # timeoutSeconds must be >1s (the k8s exec probe default) — Passenger can
       # take several seconds to respond during cold startup.
       containers:
@@ -50,10 +53,18 @@ spec:
           exec:
             command:
             - curl
-            - -sfk
+            - -sf
             - --max-time
             - "4"
-            - https://localhost:8140/puppet-ca/v1/certificate/ca
+            - --cacert
+            - /etc/puppetlabs/puppet/ssl/ca/ca_crt.pem
+            - --cert
+            - /etc/puppetlabs/puppet/ssl/certs/puppet.passenger.localdomain.pem
+            - --key
+            - /etc/puppetlabs/puppet/ssl/private_keys/puppet.passenger.localdomain.pem
+            - --resolve
+            - puppet.passenger.localdomain:8140:127.0.0.1
+            - https://puppet.passenger.localdomain:8140/puppet/v3/file_metadatas/plugins?recurse=false&links=manage&checksum_type=sha256&source_permissions=ignore&environment=production
           initialDelaySeconds: 30
           periodSeconds: 5
           timeoutSeconds: 5
@@ -62,10 +73,18 @@ spec:
           exec:
             command:
             - curl
-            - -sfk
+            - -sf
             - --max-time
             - "4"
-            - https://localhost:8140/puppet-ca/v1/certificate/ca
+            - --cacert
+            - /etc/puppetlabs/puppet/ssl/ca/ca_crt.pem
+            - --cert
+            - /etc/puppetlabs/puppet/ssl/certs/puppet.passenger.localdomain.pem
+            - --key
+            - /etc/puppetlabs/puppet/ssl/private_keys/puppet.passenger.localdomain.pem
+            - --resolve
+            - puppet.passenger.localdomain:8140:127.0.0.1
+            - https://puppet.passenger.localdomain:8140/puppet/v3/file_metadatas/plugins?recurse=false&links=manage&checksum_type=sha256&source_permissions=ignore&environment=production
           initialDelaySeconds: 60
           periodSeconds: 15
           timeoutSeconds: 5

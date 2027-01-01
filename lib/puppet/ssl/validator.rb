@@ -19,7 +19,7 @@ class Puppet::SSL::Validator
   # Factory method for creating an instance of the default Puppet validator.
   # This method does not have to be implemented by concrete implementations of this API.
   #
-  # @return [Puppet::SSL::Validator] produces a validator that performs no validation
+  # @return [Puppet::SSL::Validator] produces a validator that verifies the peer against the configured CA
   #
   # @api public
   #

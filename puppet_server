@@ -1,28 +1,6 @@
 #!/opt/puppetlabs/puppet/bin/ruby
 
-require 'rubygems'
-require 'webrick'
-
 $LOAD_PATH.unshift(File.expand_path(File.join(__dir__, 'lib')))
 
-fork{
-  require 'puppet'
-
-  Puppet.initialize_settings(['--section=master'], false)
-
-  required_directories = [
-    Puppet.settings[:confdir],
-    Puppet.settings[:environmentpath],
-    Puppet.settings[:vardir],
-    Puppet.settings[:logdir]
-  ]
-
-  require 'fileutils'
-  FileUtils.mkdir_p(required_directories)
-  FileUtils.chown_R('puppet', 'puppet', required_directories) if (Process.uid == 0)
-}
-
-args = ARGV
-
 require 'puppet/util/command_line'
-Puppet::Util::CommandLine.new('master', args).execute
+Puppet::Util::CommandLine.new('master', ARGV).execute

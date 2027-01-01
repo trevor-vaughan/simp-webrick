@@ -55,7 +55,7 @@ DOC
 
   def to_s
     if pass = password
-      @content.export(OpenSSL::Cipher::DES.new(:EDE3, :CBC), pass)
+      @content.export(OpenSSL::Cipher.new('aes-256-cbc'), pass)
     else
       return super
     end

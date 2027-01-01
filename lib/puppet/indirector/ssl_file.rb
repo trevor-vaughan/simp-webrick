@@ -161,7 +161,7 @@ class Puppet::Indirector::SslFile < Puppet::Indirector::Terminus
   # the work or opening a filehandle manually.
   def write(name, path)
     # All types serialized to disk contain only ASCII content:
-    # * SSL::Key may be a .export(OpenSSL::Cipher::DES.new(:EDE3, :CBC), pass) or .to_pem
+    # * SSL::Key may be a .export(OpenSSL::Cipher.new('aes-256-cbc'), pass) or .to_pem
     # * All other classes are translated to strings by calling .to_pem
 
     # Serialization of:

@@ -7,7 +7,8 @@ RUN yum -y install https://yum.voxpupuli.org/openvox8-release-el-10.noarch.rpm \
     && yum -y install libyaml glibc-headers autoconf gcc gcc-c++ glibc-devel readline-devel make automake libtool bison sqlite-devel \
     && yum clean all
 
-RUN /opt/puppetlabs/puppet/bin/gem install msgpack rack --no-document
+RUN /opt/puppetlabs/puppet/bin/gem install msgpack --version '~> 1.8' --no-document \
+    && /opt/puppetlabs/puppet/bin/gem install rack --version '~> 3.0' --no-document
 
 FROM quay.io/centos/centos:stream10
 
@@ -43,11 +44,15 @@ RUN mv /etc/httpd/conf.d/ssl.conf /etc/httpd/conf.d/ssl.bak && \
 RUN mkdir -p /var/www && printf 'running' > /var/www/status_simple
 
 # Setup User and Permissions
-RUN useradd -m puppet
-
-COPY ./conf/auth.conf /etc/puppetlabs/puppet/auth.conf
-RUN chown puppet:puppet /etc/puppetlabs/puppet/auth.conf && \
-    chmod o-rwx /etc/puppetlabs/puppet/auth.conf
+# The Rack app runs as puppet, so the directories config.ru points it at must
+# already be its own.
+RUN useradd -m puppet && \
+    mkdir -p /opt/puppetlabs/server/data/puppetmaster \
+             /var/log/puppetlabs/puppetmaster \
+             /var/run/puppetlabs/puppetmaster && \
+    chown -R puppet:puppet /opt/puppetlabs/server/data/puppetmaster \
+                           /var/log/puppetlabs/puppetmaster \
+                           /var/run/puppetlabs/puppetmaster
 
 # Setup Application
 RUN mkdir -p /usr/share/puppet/server/public /usr/share/puppet/server/tmp
@@ -64,9 +69,11 @@ RUN echo "LoadModule proxy_module modules/mod_proxy.so" \
     echo "LoadModule proxy_http_module modules/mod_proxy_http.so" \
          >> /etc/httpd/conf.modules.d/01-proxy.conf
 
+# OpenVox Server's location for auth.conf, so an existing file drops in.
+COPY lib/puppet/network/request_authorization/default_auth.conf /etc/puppetlabs/puppetserver/conf.d/auth.conf
+
 COPY lib /usr/share/puppet_webrick/lib
 COPY puppet_server /usr/share/puppet_webrick
-COPY puppet_ca /usr/share/puppet_webrick
 COPY ext /usr/share/puppet_webrick/ext
 
 RUN mkdir -p /etc/puppetlabs/puppet/ssl/certificate_requests && \
@@ -74,6 +81,8 @@ RUN mkdir -p /etc/puppetlabs/puppet/ssl/certificate_requests && \
     chmod -R o-rwx /etc/puppetlabs/puppet
 
 # New entrypoint: bootstraps certs from Go CA before starting Apache.
+COPY docker/ca-enrol.sh /usr/local/lib/ca-enrol.sh
+COPY docker/master/ca-bootstrap.sh /usr/local/lib/ca-bootstrap.sh
 ADD docker/master/entrypoint.sh /usr/local/entrypoint.sh
 RUN chmod +x /usr/local/entrypoint.sh
 

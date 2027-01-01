@@ -5,8 +5,8 @@ namespace :test do
     # tests against it without touching its lifecycle.  Otherwise pass --up so
     # integration.sh manages start and tear-down itself.
     stack_up = system(
-      'curl', '-sf', '--max-time', '3',
-      'http://localhost:8141/puppet-ca/v1/certificate/ca',
+      'curl', '-sfk', '--max-time', '3',
+      'https://localhost:8141/puppet-ca/v1/certificate/ca',
       out: File::NULL, err: File::NULL
     )
 

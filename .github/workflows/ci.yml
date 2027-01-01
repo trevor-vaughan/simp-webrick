@@ -3,32 +3,35 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
-    branches: [master]
+    branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: read
 
 jobs:
   lint-dockerfiles:
     name: Lint Dockerfiles
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Lint Dockerfile (WEBrick)
-        uses: hadolint/hadolint-action@v3.1.0
+        uses: hadolint/hadolint-action@54c9adbab1582c2ef04b2016b760714a4bfde3cf # v3.1.0
         with:
           dockerfile: docker/Dockerfile
           config: docker/.hadolint.yaml
 
       - name: Lint Dockerfile.passenger
-        uses: hadolint/hadolint-action@v3.1.0
+        uses: hadolint/hadolint-action@54c9adbab1582c2ef04b2016b760714a4bfde3cf # v3.1.0
         with:
           dockerfile: docker/Dockerfile.passenger
           config: docker/.hadolint.yaml
 
       - name: Lint Dockerfile.client
-        uses: hadolint/hadolint-action@v3.1.0
+        uses: hadolint/hadolint-action@54c9adbab1582c2ef04b2016b760714a4bfde3cf # v3.1.0
         with:
           dockerfile: docker/Dockerfile.client
           config: docker/.hadolint.yaml
@@ -37,10 +40,10 @@ jobs:
     name: Lint Shell Scripts
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Run shellcheck
-        uses: ludeeus/action-shellcheck@master
+        uses: ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38 # 2.0.0
         with:
           scandir: '.'
           additional_files: 'docker/master/entrypoint.sh docker/openvoxdb/bootstrap-certs.sh test/integration.sh k8s/minikube-deploy.sh'
@@ -55,26 +58,12 @@ jobs:
     timeout-minutes: 30
     steps:
       - name: Checkout simp-webrick
-        uses: actions/checkout@v4
-
-      - name: Checkout Go CA
-        uses: actions/checkout@v4
-        with:
-          repository: trevor-vaughan/golang-puppet-ca
-          path: golang-puppet-ca
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
       - name: Build and run integration tests
         env:
-          PUPPET_CA_SRC: ${{ github.workspace }}/golang-puppet-ca
           CONTAINER_ENGINE: docker
         run: test/integration.sh --up
-
-      - name: Dump container logs on failure
-        if: failure()
-        run: |
-          docker compose -f docker/docker-compose.yml logs puppet-ca    || true
-          docker compose -f docker/docker-compose.yml logs puppet-master || true
-          docker compose -f docker/docker-compose.yml logs puppet-client || true

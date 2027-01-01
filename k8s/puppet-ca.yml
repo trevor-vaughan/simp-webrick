@@ -1,11 +1,16 @@
-# Go CA service — Minikube / Kubernetes
+# Go CA service (vx-cadno) — Minikube / Kubernetes
 #
-# Images must be loaded before applying:
-#   cd ../puppet-ca && podman build -t puppet-ca:latest .
-#   minikube image load puppet-ca:latest
+# The image is pulled by the cluster, pinned by the same digest as
+# docker/docker-compose.yml.  Its configuration is the ConfigMap
+# "puppet-ca-config", which k8s/minikube-deploy.sh creates from
+# docker/ca/config.yaml and docker/ca/autosign.conf so both stacks run the
+# same settings.
 #
-# CA state is stored in an emptyDir volume (lost on pod restart — suitable
-# for development).  For production, replace with a PersistentVolumeClaim.
+# CA state lives in an emptyDir: it survives a restart of the container, which
+# keeps the CA key the master already trusts, and is lost when the pod is
+# replaced (suitable for development).  For anything longer-lived, use a
+# PersistentVolumeClaim in its place.  The CA runs as uid and gid 65532;
+# fsGroup makes the volume writable for it.
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -23,21 +28,18 @@ spec:
       labels:
         app: puppet-ca
     spec:
+      securityContext:
+        fsGroup: 65532
       containers:
       - name: puppet-ca
-        image: localhost/puppet-ca:latest
-        imagePullPolicy: Never
-        args:
-        - "--cadir=/etc/puppetlabs/puppet/ssl/ca"
-        - "--hostname=puppet-ca.localdomain"
-        - "--autosign-config=true"
-        - "--no-tls-required"
-        - "-v=1"
+        image: ghcr.io/voxpupuli/vx-cadno@sha256:fe47102e0b2535963d1a34c1d9d87bdc2a3b743983b3b4cf6f75f61143b671fc
+        imagePullPolicy: IfNotPresent
         ports:
         - containerPort: 8140
-          name: ca-http
+          name: ca-https
         readinessProbe:
           httpGet:
+            scheme: HTTPS
             path: /puppet-ca/v1/certificate/ca
             port: 8140
           initialDelaySeconds: 5
@@ -45,16 +47,28 @@ spec:
           failureThreshold: 20
         livenessProbe:
           httpGet:
+            scheme: HTTPS
             path: /puppet-ca/v1/certificate/ca
             port: 8140
           initialDelaySeconds: 15
           periodSeconds: 10
         volumeMounts:
+        - name: config
+          mountPath: /etc/vx-cadno/config.yaml
+          subPath: config.yaml
+          readOnly: true
+        - name: config
+          mountPath: /etc/vx-cadno/autosign.conf
+          subPath: autosign.conf
+          readOnly: true
         - name: ca-data
-          mountPath: /etc/puppetlabs/puppet/ssl/ca
+          mountPath: /etc/puppetlabs/puppet/ssl
       volumes:
       - name: ca-data
         emptyDir: {}
+      - name: config
+        configMap:
+          name: puppet-ca-config
 ---
 apiVersion: v1
 kind: Service
@@ -65,9 +79,10 @@ metadata:
 spec:
   selector:
     app: puppet-ca
-  type: NodePort
+  # ClusterIP only: the CA autosigns (see docker/ca/autosign.conf), so it must
+  # not be reachable from outside the cluster.  Reach it with
+  # "kubectl port-forward".
   ports:
-  - name: ca-http
+  - name: ca-https
     port: 8140
     targetPort: 8140
-    nodePort: 30141

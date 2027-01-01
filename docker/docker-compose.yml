@@ -1,53 +1,28 @@
 services:
   puppet-ca:
     container_name: simp-webrick_puppet-ca_1
-    build:
-      # Build context is the golang-puppet-ca Go project source.
-      # Clone: git clone https://github.com/trevor-vaughan/golang-puppet-ca ../puppet-ca
-      # Override with: PUPPET_CA_SRC=/path/to/golang-puppet-ca podman-compose up
-      # or set PUPPET_CA_SRC in a .env file (see .env.example).
-      context: ${PUPPET_CA_SRC:-../../puppet-ca}
-      # Compile the Go CA from source using the official Go toolchain.
-      # This overrides any Dockerfile in the source tree so the build is
-      # reproducible regardless of what Go version the host distro ships.
-      dockerfile_inline: |
-        FROM golang:1.25 AS builder
-        WORKDIR /src
-        COPY go.mod go.sum ./
-        RUN GOTOOLCHAIN=auto go mod download
-        COPY . .
-        RUN GOTOOLCHAIN=auto CGO_ENABLED=0 GOOS=linux \
-            go build -ldflags="-s -w" -o /puppet-ca     ./cmd/puppet-ca/ && \
-            go build -ldflags="-s -w" -o /puppet-ca-ctl ./cmd/puppet-ca-ctl/
-
-        FROM quay.io/centos/centos:stream10
-        # curl: health checks; openssl: CSR generation in integration tests
-        RUN dnf install -y curl openssl && dnf clean all && \
-            useradd -m puppet && \
-            mkdir -p /etc/puppetlabs/puppet/ssl/ca /data && \
-            chown -R puppet:puppet /etc/puppetlabs/puppet /data
-        COPY --from=builder /puppet-ca     /usr/local/bin/puppet-ca
-        COPY --from=builder /puppet-ca-ctl /usr/local/bin/puppet-ca-ctl
-        USER puppet
-        EXPOSE 8140
-        ENTRYPOINT ["/usr/local/bin/puppet-ca"]
-        CMD ["--cadir=/etc/puppetlabs/puppet/ssl/ca", "--autosign-config=true", "-v=1"]
+    # vx-cadno, pinned by digest: the only published tag is the floating
+    # "edge" (built from upstream main, here at commit 57549b36).  To move the
+    # pin, follow "Pinning edge" in vx-cadno's docs/container-images.md.
+    image: ghcr.io/voxpupuli/vx-cadno@sha256:fe47102e0b2535963d1a34c1d9d87bdc2a3b743983b3b4cf6f75f61143b671fc
     hostname: puppet-ca.localdomain
-    command:
-      - "--cadir=/etc/puppetlabs/puppet/ssl/ca"
-      - "--hostname=puppet-ca.localdomain"
-      - "--autosign-config=true"
-      - "--no-tls-required"
-      - "-v=1"
+    volumes:
+      - ./ca/config.yaml:/etc/vx-cadno/config.yaml:ro,z
+      - ./ca/autosign.conf:/etc/vx-cadno/autosign.conf:ro,z
     ports:
-      - "8141:8140"
+      # Loopback only: this keeps the CA's own listener, and with it the
+      # administration endpoints, off the network.  It does not keep enrolment
+      # off the network: puppet-master publishes 8140 on every interface and
+      # proxies certificate requests to this CA, which autosigns them (see
+      # ca/autosign.conf).  Run this stack on an isolated network only.
+      - "127.0.0.1:8141:8140"
     networks:
       - puppet-net
     healthcheck:
-      test: ["CMD", "curl", "-sf",
-             "http://localhost:8140/puppet-ca/v1/certificate/ca"]
+      # Podman does not read the healthcheck baked into the OCI image.
+      test: ["CMD", "/usr/local/bin/vx-cadno", "healthcheck"]
       interval: 5s
-      timeout: 3s
+      timeout: 5s
       retries: 20
       start_period: 10s
 
@@ -72,7 +47,48 @@ services:
       puppet-ca:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-sfk", "https://localhost:8140/puppet-ca/v1/certificate/ca"]
+      # Ask the Rack application for something with the master's own
+      # certificate.  A request to /puppet-ca would be answered by the proxy
+      # even when the application failed to start, and a node object needs
+      # OpenVoxDB, which waits for this check before it starts.
+      test: ["CMD", "curl", "-sf",
+             "--cacert", "/etc/puppetlabs/puppet/ssl/ca/ca_crt.pem",
+             "--cert", "/etc/puppetlabs/puppet/ssl/certs/puppet.passenger.localdomain.pem",
+             "--key", "/etc/puppetlabs/puppet/ssl/private_keys/puppet.passenger.localdomain.pem",
+             "https://puppet.passenger.localdomain:8140/puppet/v3/file_metadatas/plugins?recurse=false&links=manage&checksum_type=sha256&source_permissions=ignore&environment=production"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
+  # The same master on the standalone WEBrick server.  It has no CA proxy: agents
+  # that use it need --ca_server pointing at puppet-master.
+  puppet-webrick:
+    container_name: simp-webrick_puppet-webrick_1
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    hostname: puppet.webrick.localdomain
+    environment:
+      - PUPPET_CA_HOST=puppet-ca
+      - PUPPET_CA_PORT=8140
+    ports:
+      - "8142:8140"
+    volumes:
+      - ../test/code/environments/production:/etc/puppetlabs/code/environments/production:ro,z
+    networks:
+      - puppet-net
+    depends_on:
+      puppet-ca:
+        condition: service_healthy
+    healthcheck:
+      # Every endpoint needs a client certificate, so ask for the master's own
+      # node object with the master's own certificate.
+      test: ["CMD", "curl", "-sf",
+             "--cacert", "/etc/puppetlabs/puppet/ssl/certs/ca.pem",
+             "--cert", "/etc/puppetlabs/puppet/ssl/certs/puppet.webrick.localdomain.pem",
+             "--key", "/etc/puppetlabs/puppet/ssl/private_keys/puppet.webrick.localdomain.pem",
+             "https://puppet.webrick.localdomain:8140/puppet/v3/node/puppet.webrick.localdomain?environment=production"]
       interval: 10s
       timeout: 5s
       retries: 30
@@ -85,7 +101,9 @@ services:
     environment:
       POSTGRES_DB: openvoxdb
       POSTGRES_USER: openvoxdb
-      POSTGRES_PASSWORD: openvoxdb
+      # Never stored here: taken from the environment of whoever starts the
+      # stack.  Postgres refuses to start without one.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
     volumes:
       - ./postgres:/docker-entrypoint-initdb.d:ro,z
     healthcheck:
@@ -98,19 +116,21 @@ services:
 
   openvoxdb:
     container_name: simp-webrick_openvoxdb_1
-    image: ghcr.io/openvoxproject/openvoxdb:latest
+    # Pinned by digest, like the CA: the bootstrap script mounted below relies on
+    # how this image starts.  README "Pinned images" says how to move it.
+    image: ghcr.io/openvoxproject/openvoxdb@sha256:391ad12789fcba19ac37da4af9a47874b465f8c21fdf53df21fc2fcecbf34bdc
     hostname: openvoxdb
     environment:
       USE_OPENVOXSERVER: "true"
       OPENVOXSERVER_HOSTNAME: puppet.passenger.localdomain
       OPENVOXSERVER_PORT: "8140"
       CERTNAME: openvoxdb
-      # Direct HTTP URL to the Go CA (used by our cert bootstrap script).
+      # host:port of the Go CA, which serves TLS (used by our cert bootstrap script).
       PUPPET_CA_URL: puppet-ca:8140
       OPENVOXDB_POSTGRES_HOSTNAME: postgres
       OPENVOXDB_POSTGRES_PORT: "5432"
       OPENVOXDB_POSTGRES_USER: openvoxdb
-      OPENVOXDB_POSTGRES_PASSWORD: openvoxdb
+      OPENVOXDB_POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
       OPENVOXDB_POSTGRES_DATABASE: openvoxdb
     volumes:
       # Bootstrap certs via curl from Go CA before ssl.sh runs.
@@ -118,6 +138,8 @@ services:
       # 20-configure-ssl.sh.  When ssl.sh sees the cert already exists
       # it exits 0 immediately.
       - ./openvoxdb/bootstrap-certs.sh:/container-entrypoint.d/15-bootstrap-certs.sh:ro,z
+      # The enrolment function it sources, shared with the master images.
+      - ./ca-enrol.sh:/usr/local/lib/ca-enrol.sh:ro,z
     depends_on:
       puppet-master:
         condition: service_healthy
