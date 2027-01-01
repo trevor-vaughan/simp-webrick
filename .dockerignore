@@ -11,6 +11,7 @@ coverage
 # Container-specific configs (only needed by their own Dockerfile)
 docker
 !docker/master/
+!docker/ca-enrol.sh
 
 # Dirs not needed in the WEBrick image
 k8s

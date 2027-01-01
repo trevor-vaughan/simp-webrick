@@ -3,6 +3,7 @@
 # Requires the openvoxdb-scripts ConfigMap (created by minikube-deploy.sh):
 #   - 05-setup-hosts.sh  — adds puppet.passenger.localdomain /etc/hosts entry
 #   - 15-bootstrap-certs.sh — bootstraps TLS certs from the Go CA
+#   - ca-enrol.sh — the enrolment function it sources (docker/ca-enrol.sh)
 #
 # Depends on: puppet-ca (cert bootstrap), puppet-master (server integration),
 #             postgres (data store).
@@ -25,7 +26,8 @@ spec:
     spec:
       containers:
       - name: openvoxdb
-        image: ghcr.io/openvoxproject/openvoxdb:latest
+        # The same digest as docker/docker-compose.yml.
+        image: ghcr.io/openvoxproject/openvoxdb@sha256:391ad12789fcba19ac37da4af9a47874b465f8c21fdf53df21fc2fcecbf34bdc
         env:
         - name: USE_OPENVOXSERVER
           value: "true"
@@ -44,7 +46,11 @@ spec:
         - name: OPENVOXDB_POSTGRES_USER
           value: openvoxdb
         - name: OPENVOXDB_POSTGRES_PASSWORD
-          value: openvoxdb
+          valueFrom:
+            secretKeyRef:
+              # Created by minikube-deploy.sh with a generated password.
+              name: openvoxdb-postgres
+              key: password
         - name: OPENVOXDB_POSTGRES_DATABASE
           value: openvoxdb
         ports:
@@ -65,6 +71,9 @@ spec:
         - name: entrypoint-scripts
           mountPath: /container-entrypoint.d/15-bootstrap-certs.sh
           subPath: 15-bootstrap-certs.sh
+        - name: entrypoint-scripts
+          mountPath: /usr/local/lib/ca-enrol.sh
+          subPath: ca-enrol.sh
       volumes:
       - name: entrypoint-scripts
         configMap:

@@ -8,6 +8,10 @@ class Puppet::Network::HTTP::WEBrickREST < WEBrick::HTTPServlet::AbstractServlet
 
   include Puppet::Network::HTTP::Handler
 
+  # The most a client without a certificate may upload, in bytes.  Nothing such
+  # a client is allowed to send comes close: its largest is a certificate request.
+  UNAUTHENTICATED_BODY_LIMIT = 1024 * 1024
+
   def self.mutex
     @mutex ||= Mutex.new
   end
@@ -45,6 +49,23 @@ class Puppet::Network::HTTP::WEBrickREST < WEBrick::HTTPServlet::AbstractServlet
   # WEBrick uses a service method to respond to requests.  Simply delegate to
   # the handler response method.
   def service(request, response)
+    # The body is held in memory, and it is read before the request is
+    # authorized.  Clients with a certificate are known and revocable nodes, and
+    # their reports and file backups have no natural ceiling, so only a client
+    # without one is held to a limit, and it is refused before anything is read.
+    unless request.client_cert
+      # WEBrick reads as many bytes as Content-Length declares, and a chunked
+      # upload declares no total at all.
+      raise WEBrick::HTTPStatus::LengthRequired if request['transfer-encoding']
+      raise WEBrick::HTTPStatus::RequestEntityTooLarge if request['content-length'].to_i > UNAUTHENTICATED_BODY_LIMIT
+    end
+
+    # WEBrick reads the body from the socket on first use and caches it.  Read
+    # it before taking the lock: the handshake does not require a certificate,
+    # so otherwise any client could hold the lock every other request waits on
+    # for as long as it cared to trickle an upload.
+    request.body
+
     self.class.mutex.synchronize do
       process(request, response)
     end
@@ -98,9 +119,10 @@ class Puppet::Network::HTTP::WEBrickREST < WEBrick::HTTPServlet::AbstractServlet
       result[:ip] = ip
     end
 
-    # If they have a certificate (which will almost always be true)
-    # then we get the hostname from the cert, instead of via IP
-    # info
+    # A client certificate seen here has been verified: the listener uses
+    # VERIFY_PEER, so OpenSSL aborts the handshake for one that is untrusted,
+    # expired or revoked.  VERIFY_PEER does not require a certificate, though, so
+    # a client without one gets this far and is unauthenticated.
     result[:authenticated] = false
     if cert = request.client_cert and cn = Puppet::Util::SSL.cn_from_subject(cert.subject)
       result[:node] = cn

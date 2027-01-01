@@ -3,9 +3,8 @@ require 'webrick/https'
 require 'puppet/network/http/webrick/rest'
 require 'thread'
 
-require 'puppet/ssl/certificate'
-require 'puppet/ssl/certificate_revocation_list'
-require 'puppet/ssl/configuration'
+require 'puppet/ssl'
+require 'puppet/x509'
 
 class Puppet::Network::HTTP::WEBrick
   CIPHERS = "EDH+CAMELLIA:EDH+aRSA:EECDH+aRSA+AESGCM:EECDH+aRSA+SHA384:EECDH+aRSA+SHA256:EECDH:+CAMELLIA256:+AES256:+CAMELLIA128:+AES128:+SSLv3:!aNULL:!eNULL:!LOW:!3DES:!MD5:!EXP:!PSK:!DSS:!RC4:!SEED:!IDEA:!ECDSA:kEDH:CAMELLIA256-SHA:AES256-SHA:CAMELLIA128-SHA:AES128-SHA"
@@ -42,17 +41,36 @@ class Puppet::Network::HTTP::WEBrick
     @listening = false
   end
 
+  # Replace the listener with one built from the certificate, key and CRL now on
+  # disk.  A running SSL context cannot be changed, and it would keep accepting
+  # certificates revoked since it was built.
+  def reload(address, port)
+    raise _("WEBrick server is not listening") unless @listening
+
+    # Raises while the current listener is still untouched if the files on disk
+    # are unusable.
+    setup_ssl
+
+    # The old server drains on its own thread: waiting for it here would let one
+    # stalled client keep the port closed.
+    retiring = @server
+    retiring.shutdown
+    sleep 0.01 until retiring.listeners.empty?
+    @listening = false
+    listen(address, port)
+  end
+
   def listening?
     @listening
   end
 
-  def wait_for_shutdown
-    @thread.join
+  # Returns nil if the server is still running after limit seconds.
+  def wait_for_shutdown(limit = nil)
+    @thread.join(limit)
   end
 
   # @api private
   def create_server(address, port)
-    address = nil if address == '*'
     arguments = {:BindAddress => address, :Port => port, :DoNotReverseLookup => true}
     arguments.merge!(setup_logger)
     arguments.merge!(setup_ssl)
@@ -61,6 +79,7 @@ class Puppet::Network::HTTP::WEBrick
 
     server = WEBrick::HTTPServer.new(arguments)
     server.ssl_context.ciphers = CIPHERS
+    server.ssl_context.min_version = OpenSSL::SSL::TLS1_2_VERSION
     server
   end
 
@@ -69,8 +88,7 @@ class Puppet::Network::HTTP::WEBrick
     # Make sure the settings are all ready for us.
     Puppet.settings.use(:main, :ssl, :application)
 
-    file = Puppet[:masterhttplog]
-    file = Puppet[:serverhttplog] if Puppet[:serverhttplog]
+    file = Puppet[:serverhttplog]
 
     # open the log manually to prevent file descriptor leak
     # webrick logged strings may contain UTF-8
@@ -90,36 +108,28 @@ class Puppet::Network::HTTP::WEBrick
     ]
   end
 
-  # Add all of the ssl cert information.
+  # The listener's TLS settings, from the key, certificate, CA certificate and
+  # CRL on disk.  Puppet loads and checks them: all must be present (the CRL
+  # unless certificate_revocation is false), the certificate must match the
+  # key, and it must verify against the CA and the CRL.
   def setup_ssl
-    results = {}
+    begin
+      context = Puppet::SSL::SSLProvider.new.load_context(
+        password: Puppet::X509::CertProvider.new.load_private_key_password)
+    rescue Puppet::Error => detail
+      raise Puppet::Error, _("%{detail}. This server is not a certificate authority: obtain its key and certificate, the CA certificate and the CRL from the CA service before starting it.") % { detail: detail }
+    end
 
-    # Get the cached copy.  We know it's been generated, too.
-    host = Puppet::SSL::Host.localhost
-
-    raise Puppet::Error, _("Could not retrieve certificate for %{host} and not running on a valid certificate authority") % { value0: host.name } unless host.certificate
-
-    results[:SSLPrivateKey] = host.key.content
-    results[:SSLCertificate] = host.certificate.content
-    results[:SSLStartImmediately] = false
-    results[:SSLEnable] = true
-    results[:SSLOptions] = OpenSSL::SSL::OP_NO_SSLv2 | OpenSSL::SSL::OP_NO_SSLv3
-
-    raise Puppet::Error, _("Could not find CA certificate") unless Puppet::SSL::Certificate.indirection.find(Puppet::SSL::CA_NAME)
-
-    results[:SSLCACertificateFile] = ssl_configuration.ca_auth_file
-    results[:SSLVerifyClient] = OpenSSL::SSL::VERIFY_PEER
-
-    results[:SSLCertificateStore] = host.ssl_store
-
-    results
-  end
-
-  private
-
-  def ssl_configuration
-    @ssl_configuration ||= Puppet::SSL::Configuration.new(
-      Puppet[:localcacert],
-      :ca_auth_file  => Puppet[:ssl_server_ca_auth])
+    {
+      :SSLEnable => true,
+      :SSLStartImmediately => false,
+      :SSLPrivateKey => context.private_key,
+      :SSLCertificate => context.client_cert,
+      :SSLCACertificateFile => Puppet[:localcacert],
+      :SSLCertificateStore => context.store,
+      # A client need not present a certificate, but one it does present must
+      # verify against the store.
+      :SSLVerifyClient => OpenSSL::SSL::VERIFY_PEER,
+    }
   end
 end

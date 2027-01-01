@@ -5,9 +5,7 @@
 # Usage:
 #   k8s/minikube-deploy.sh          # deploy (or no-op if already healthy)
 #   k8s/minikube-deploy.sh --down   # delete all deployed resources
-#   k8s/minikube-deploy.sh --force  # rebuild and reapply even if already healthy
-#
-# PUPPET_CA_SRC=/path/to/puppet-ca k8s/minikube-deploy.sh
+#   k8s/minikube-deploy.sh --force  # delete, rebuild and redeploy even if already healthy
 
 set -euo pipefail
 
@@ -32,10 +30,6 @@ printf '# Using container engine: %s\n' "$_ENGINE"
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-# Path to the puppet-ca source tree.  Override via environment variable:
-#   PUPPET_CA_SRC=/path/to/puppet-ca k8s/minikube-deploy.sh
-PUPPET_CA_SRC="${PUPPET_CA_SRC:-$REPO_ROOT/../puppet-ca}"
-
 # All deployments managed by this script.
 _ALL_DEPLOYMENTS=(puppet-ca postgres puppet-master openvoxdb puppet-client)
 
@@ -51,11 +45,7 @@ for _arg in "$@"; do
     esac
 done
 
-if $DO_DOWN; then
-    if ! minikube status &>/dev/null; then
-        printf '# Minikube is not running; nothing to remove.\n'
-        exit 0
-    fi
+remove_resources() {
     printf '# Removing simp-webrick k8s resources...\n'
     kubectl delete -f "$SCRIPT_DIR/puppet-client.yml" --ignore-not-found
     kubectl delete -f "$SCRIPT_DIR/openvoxdb.yml"     --ignore-not-found
@@ -63,6 +53,16 @@ if $DO_DOWN; then
     kubectl delete -f "$SCRIPT_DIR/postgres.yml"       --ignore-not-found
     kubectl delete -f "$SCRIPT_DIR/puppet-ca.yml"      --ignore-not-found
     kubectl delete configmap openvoxdb-scripts --ignore-not-found
+    kubectl delete configmap puppet-ca-config  --ignore-not-found
+    kubectl delete secret openvoxdb-postgres   --ignore-not-found
+}
+
+if $DO_DOWN; then
+    if ! minikube status &>/dev/null; then
+        printf '# Minikube is not running; nothing to remove.\n'
+        exit 0
+    fi
+    remove_resources
     printf '# Done.\n'
     exit 0
 fi
@@ -89,9 +89,7 @@ if ! $DO_FORCE; then
 fi
 
 # ── Build images ───────────────────────────────────────────────────────────────
-printf '# Building puppet-ca image from %s...\n' "$PUPPET_CA_SRC"
-"$_ENGINE" build -t puppet-ca:latest "$PUPPET_CA_SRC"
-
+# The CA is a published image the cluster pulls itself (k8s/puppet-ca.yml).
 printf '# Building puppet-master image...\n'
 "$_ENGINE" build -t puppet-master:latest -f "$REPO_ROOT/docker/Dockerfile.passenger" "$REPO_ROOT"
 
@@ -107,6 +105,16 @@ DOCKERFILE
 printf '# Building puppet-client image...\n'
 "$_ENGINE" build -t puppet-client:latest -f "$REPO_ROOT/docker/Dockerfile.client" "$REPO_ROOT"
 
+# ── Forced redeploy starts from nothing ────────────────────────────────────────
+# Images are always tagged :latest and the manifests do not change between
+# builds, so "kubectl apply" alone would report "unchanged" and leave the old
+# pods running the old code.  Deleting first also resets the CA, whose state
+# lives in an emptyDir, together with every certificate issued from it.  This
+# runs only after the builds succeeded, so a build failure keeps the old stack.
+if $DO_FORCE; then
+    remove_resources
+fi
+
 # ── Load images into minikube ──────────────────────────────────────────────────
 # minikube image load <name> may require a Docker daemon for some drivers.
 # Work-around: save each image to a private temp directory and load from there.
@@ -115,7 +123,7 @@ _tmpdir=$(mktemp -d)
 trap 'rm -rf "$_tmpdir"' EXIT
 
 printf '# Loading images into minikube (via tar)...\n'
-for img in puppet-ca puppet-master puppet-client; do
+for img in puppet-master puppet-client; do
     printf '#   loading %s:latest...\n' "$img"
     "$_ENGINE" save "${img}:latest" -o "$_tmpdir/${img}.tar"
     minikube image load "$_tmpdir/${img}.tar"
@@ -123,6 +131,13 @@ done
 printf '# Images loaded.\n'
 
 # ── Create ConfigMaps ─────────────────────────────────────────────────────────
+# CA configuration: the same files the compose stack mounts.
+printf '# Creating puppet-ca-config ConfigMap...\n'
+kubectl create configmap puppet-ca-config \
+    --from-file=config.yaml="$REPO_ROOT/docker/ca/config.yaml" \
+    --from-file=autosign.conf="$REPO_ROOT/docker/ca/autosign.conf" \
+    --dry-run=client -o yaml | kubectl apply -f -
+
 # OpenVoxDB entrypoint scripts: hosts-entry setup + cert bootstrap from Go CA.
 printf '# Creating openvoxdb-scripts ConfigMap...\n'
 kubectl create configmap openvoxdb-scripts \
@@ -140,12 +155,21 @@ echo "${MASTER_IP} puppet.passenger.localdomain" >> /etc/hosts
 SCRIPT
 )" \
     --from-file=15-bootstrap-certs.sh="$REPO_ROOT/docker/openvoxdb/bootstrap-certs.sh" \
+    --from-file=ca-enrol.sh="$REPO_ROOT/docker/ca-enrol.sh" \
     --dry-run=client -o yaml | kubectl apply -f -
 
 # ── Apply manifests ────────────────────────────────────────────────────────────
 # Deploy in dependency order: infrastructure first, then services that depend
 # on them, so pods don't crash-loop waiting for their dependencies.
 printf '# Applying manifests...\n'
+
+# The database password is generated here, once per deployment, and kept only
+# in the cluster.  An existing one is left alone: the database it belongs to
+# may still be running.
+if ! kubectl get secret openvoxdb-postgres &>/dev/null; then
+    kubectl create secret generic openvoxdb-postgres \
+        --from-literal=password="$(openssl rand -hex 16)"
+fi
 
 kubectl apply -f "$SCRIPT_DIR/puppet-ca.yml"
 kubectl apply -f "$SCRIPT_DIR/postgres.yml"

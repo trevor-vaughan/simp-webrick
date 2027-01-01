@@ -1,11 +1,9 @@
 # -*- encoding: utf-8 -*-
 $LOAD_PATH.unshift File.expand_path('../lib', __FILE__)
 require 'simp/webrick/version'
-require 'date'
 
 Gem::Specification.new do |s|
   s.name        = 'simp-webrick'
-  s.date        = Date.today.to_s
   s.summary     = 'Adding webrick back to Puppet'
   s.description = <<-EOF
     We missed you webrick
@@ -18,7 +16,12 @@ Gem::Specification.new do |s|
   s.metadata = {
                  'issue_tracker' => 'https://simp-project.atlassian.net'
                }
+  s.required_ruby_version = ['>= 3.1', '< 3.4']
   s.add_runtime_dependency 'puppet', ['>= 7.0', '< 9.0']
+  s.add_runtime_dependency 'hocon', '~> 1.4'
+  s.add_runtime_dependency 'puma', '~> 8.2'
+  s.add_runtime_dependency 'rack', '~> 3.0'
+  s.add_runtime_dependency 'webrick', ['>= 1.8.2', '< 2']
 
   ### s.files = Dir['Rakefile', '{bin,lib,spec}/**/*', 'README*', 'LICENSE*'] & `git ls-files -z .`.split("\0")
   s.files       = `git ls-files`.split("\n")

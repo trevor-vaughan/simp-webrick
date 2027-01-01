@@ -11,37 +11,29 @@ $0 = "puppet-master"
 
 # Configure Puppet settings
 ARGV.clear
-ARGV << "--rack"
 ARGV << "--confdir" << "/etc/puppetlabs/puppet"
 ARGV << "--vardir"  << "/opt/puppetlabs/server/data/puppetmaster"
 ARGV << "--logdir"  << "/var/log/puppetlabs/puppetmaster"
 ARGV << "--rundir"  << "/var/run/puppetlabs/puppetmaster"
 ARGV << "--codedir" << "/etc/puppetlabs/code"
 
-# Master-specific settings
-ARGV << "--no-ca"
 ARGV << "--no-daemonize"
 
 # Initialize Puppet
 require 'puppet'
 
-# Puppet 8 pre-loads puppet/ssl/certificate and puppet/ssl/certificate_request
-# via require_relative (absolute paths), bypassing our $LOAD_PATH prepend.
-# Use `load` to force our custom versions to reopen those classes and add
-# the Indirector support that the rest of this library depends on.
-[
-  'puppet/ssl/certificate',
-  'puppet/ssl/certificate_request',
-].each do |lib|
-  load(File.join('/usr/share/puppet_webrick/lib', lib + '.rb'))
-end
-
-require 'puppet/ssl/host'
 require 'puppet/network/http/rack'
 
 # Initialize settings/logs
 Puppet::Util::Log.newdestination(:console)
-Puppet.initialize_settings
+# Without the arguments Puppet would use the per-user defaults under
+# ~/.puppetlabs and ignore /etc/puppetlabs entirely.
+Puppet.initialize_settings(ARGV)
+
+# Remember that an optional library is not installed.  Puppet's default is to
+# look again on every use, for the agent that installs one mid-run; on a
+# server that is a search of every installed gem on every request.
+Puppet[:always_retry_plugins] = false
 
 if ENV['OPENVOXDB_HOST']
   Puppet[:storeconfigs] = true
@@ -81,7 +73,15 @@ Puppet::Node::Facts.prepend(Module.new do
   end
 end)
 
-# Ensure we are NOT a CA
-Puppet::SSL::Host.ca_location = :none
+# Puppet recognises its certificate extensions (pp_role, pp_cli_auth, ...) only
+# once their OIDs are registered.  Unregistered, every client certificate
+# appears to carry none: $trusted['extensions'] is empty and auth.conf
+# "extensions" rules never match.
+Puppet::SSL::Oids.register_puppet_oids
+Puppet::SSL::Oids.load_custom_oid_file(Puppet[:trusted_oid_mapping_file])
+
+# Load auth.conf now so that an unreadable or invalid file keeps the
+# application from starting, with the reason in the web server's error log.
+Puppet::Network::HTTP::API::Master::V3.authorization
 
 run Puppet::Network::HTTP::Rack.new
