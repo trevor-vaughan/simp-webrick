@@ -19,6 +19,7 @@ Gem::Specification.new do |s|
   s.required_ruby_version = ['>= 3.1', '< 3.4']
   s.add_runtime_dependency 'puppet', ['>= 7.0', '< 9.0']
   s.add_runtime_dependency 'hocon', '~> 1.4'
+  s.add_runtime_dependency 'puma', '~> 8.2'
   s.add_runtime_dependency 'rack', '~> 3.0'
   s.add_runtime_dependency 'webrick', ['>= 1.8.2', '< 2']
 

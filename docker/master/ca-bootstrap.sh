@@ -1,9 +1,12 @@
 #!/bin/bash
-# Sourced by the master entrypoints (entrypoint.sh, entrypoint-webrick.sh).
+# Sourced by the master entrypoints (entrypoint.sh, entrypoint-webrick.sh,
+# entrypoint-puma.sh).
 # Gets this master's TLS certificate, the CA certificate and the CRL from the
 # Go CA service, and keeps the CRL fresh.
 #
-# Both masters run the web server as PID 1 and reload it on SIGUSR1.
+# The masters run the web server as PID 1.  Apache and the standalone server
+# reload on SIGUSR1, the default of CRL_RELOAD_SIGNAL; a server that reads a
+# new CRL by itself sets it empty.
 
 # shellcheck source=docker/ca-enrol.sh
 source /usr/local/lib/ca-enrol.sh
@@ -95,7 +98,7 @@ crl_signed_by_ca() {
 }
 
 # Fetch a fresh CRL, check that the CA signed it, install it atomically and
-# reload the web server.  On any failure the current CRL stays in place and the reason
+# tell the web server to reload if it needs telling.  On any failure the current CRL stays in place and the reason
 # goes to stderr, so stale revocation data is never silent.
 refresh_crl() {
     local url="${CA_URL}/puppet-ca/v1/certificate_revocation_list/ca"
@@ -126,8 +129,9 @@ refresh_crl() {
     fi
     # USR1 is a graceful reload in both servers: active requests finish first.
     # (apachectl requires systemd, which is not available inside a container.)
-    if ! kill -USR1 1; then
-        echo "ERROR: CRL refresh: new CRL installed but reloading the web server (USR1 to PID 1) failed." >&2
+    local signal=${CRL_RELOAD_SIGNAL-USR1}
+    if [ -n "${signal}" ] && ! kill "-${signal}" 1; then
+        echo "ERROR: CRL refresh: new CRL installed but reloading the web server (${signal} to PID 1) failed." >&2
         return 1
     fi
     echo "CRL refreshed at $(date -u +%FT%TZ)"

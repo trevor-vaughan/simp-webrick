@@ -29,6 +29,7 @@
       * [Full stack with Go CA](#full-stack-with-go-ca)
       * [Trusting the CA](#trusting-the-ca)
       * [Standalone Compiler](#standalone-compiler)
+      * [Scale-out Compiler (Puma)](#scale-out-compiler-puma)
       * [Master only (Behind Passenger)](#master-only-behind-passenger)
     * [Running in minikube](#running-in-minikube)
 * [Testing](#testing)
@@ -115,12 +116,13 @@ content and metadata are readable by any authenticated node.  Any node may
 back a file up to the filebucket, but reading it back requires a certificate
 carrying the `pp_cli_auth` extension.
 
-Both servers hold a request body in memory before the request is authorized,
+The standalone and Passenger servers hold a request body in memory before the request is authorized,
 so a client without a certificate may send no more than 1 MiB.  The standalone
 server answers a larger body with 413 and any chunked one with 411, without
 reading it; under Passenger, Apache answers 413 (`LimitRequestBody` in
 `docker/master/apache.conf`).  Clients with a certificate are not held to
-that: reports and file backups have no natural ceiling.
+that: reports and file backups have no natural ceiling.  The Puma server needs
+no such limit, since it accepts no client without a certificate.
 
 Differences from OpenVox Server:
 
@@ -192,10 +194,11 @@ integration tests are the check that the new one works.
   that image starts, so a new build is taken deliberately: read the digest
   of `ghcr.io/openvoxproject/openvoxdb:latest` from the registry and replace it
   in both files.  The integration tests fail if the two differ.
-* The gems the images install besides the agent's own: `msgpack`, and `rack`
-  or `webrick`, each with a version range in `docker/Dockerfile` and
-  `docker/Dockerfile.passenger`.  The `rack` and `webrick` ranges repeat the
-  gemspec's, and the integration tests fail if they differ.
+* The gems the images install besides the agent's own: `msgpack`, and `rack`,
+  `webrick` or `puma`, each with a version range in `docker/Dockerfile`,
+  `docker/Dockerfile.passenger` and `docker/Dockerfile.puma`.  The `rack`,
+  `webrick` and `puma` ranges repeat the gemspec's, and the integration tests
+  fail if they differ.
 * The GitHub Actions in `.github/workflows/ci.yml`, by commit, each with its
   release in a trailing comment.  To bump one, take the commit its release tag
   points at upstream and update both.
@@ -243,13 +246,14 @@ later only.
 
 ##### Full stack with Go CA
 
-The `docker/docker-compose.yml` starts six services:
+The `docker/docker-compose.yml` starts seven services:
 
 | Service         | Role                                                              |
 |-----------------|-------------------------------------------------------------------|
 | `puppet-ca`     | Go CA; issues and revokes all certificates                        |
 | `puppet-master` | Puppet master (Passenger/Apache); proxies agent CA bootstrap      |
 | `puppet-webrick`| The same master on standalone WEBrick; no CA proxy, no OpenVoxDB  |
+| `puppet-puma`   | The same master on Puma: several workers, TLS in the server, no CA proxy |
 | `postgres`      | Database for OpenVoxDB                                            |
 | `openvoxdb`     | Stores facts, reports and catalogs; enables exported resources    |
 | `puppet-client` | Example agent that bootstraps against the master                  |
@@ -281,6 +285,7 @@ Services and exposed ports:
 | `puppet-ca`     | `puppet-ca:8140`     | `8141` (loopback only) |
 | `puppet-master` | `puppet-master:8140` | `8140`                 |
 | `puppet-webrick`| `puppet-webrick:8140`| `8142`                 |
+| `puppet-puma`   | `puppet-puma:8140`   | `8143`                 |
 
 The master proxies the agent bootstrap endpoints to the CA: `GET` of
 `certificate/<name>` and `certificate_revocation_list/ca`, and `GET`/`PUT` of
@@ -347,6 +352,49 @@ so give them a `--ca_server` that does:
 ```sh
 puppet agent --test --server <this-master> --ca_server <passenger-master>
 ```
+
+##### Scale-out Compiler (Puma)
+
+Runs the master on [Puma] as the unprivileged `puppet` user, with nothing in
+front of it: Puma terminates TLS itself.  It is a compiler and nothing else.
+The CA and OpenVoxDB are separate services it is a client of, and it proxies
+neither.
+
+* **Concurrency.**  Puppet's compiler is not thread-safe, so each worker
+  process serves one request at a time and the number of workers is the number
+  of requests served at once.  `PUPPET_SERVER_WORKERS` sets it; the default is
+  one per processor.  Puppet is loaded once, before the workers are forked, so
+  they share that memory.
+* **Clients.**  A client must present a certificate issued by the CA to complete
+  the TLS handshake (TLS 1.2 or later); without one it gets no HTTP answer at
+  all.  Puma checks the certificate chain but cannot check revocation, so the
+  application verifies every request's certificate against the CA certificate
+  and the CRL, and answers 403 for one that is revoked.
+* **CRL.**  Each worker reads the CRL again when the file changes, so the
+  background refresh needs no reload and no restart.  A new CRL that cannot be
+  read leaves the previous one in force.
+* **Scaling out.**  Because the client's certificate is checked where the
+  request is served, instances need only a TCP load balancer in front of them.
+  Nothing passes a client's identity along in headers, and headers that claim
+  one are discarded.
+
+```sh
+podman build --tag "puppet_puma" --file docker/Dockerfile.puma .
+podman run --hostname puppet -p 8140:8140 -d \
+    -e PUPPET_CA_HOST=<ca-host> -e PUPPET_CA_PORT=<ca-port> \
+    -v /path/to/environments:/etc/puppetlabs/code/environments:ro,z \
+    puppet_puma
+```
+
+`PUPPET_CA_HOST`, `PUPPET_CA_PORT`, `PUPPET_FQDN` and the `OPENVOXDB_*`
+variables work as described above.  Arguments after the image name are passed
+to `puma`.
+
+Like the standalone compiler, this master answers `/puppet-ca` requests with
+503, so agents need a `--ca_server`.  It also has no unauthenticated endpoint,
+`/status/v1/simple` included: a health check must present a certificate, as the
+one in `docker/docker-compose.yml` does, or settle for a TCP connection.  The
+Kubernetes manifests do not deploy it.
 
 ##### Master only (Behind Passenger)
 
@@ -510,6 +558,7 @@ cleaned (`DELETE /puppet-ca/v1/certificate_status/<name>`).
 [ruby]: https://www.ruby-lang.org
 [bundler]: https://bundler.io
 [podman]: https://podman.io
+[Puma]: https://puma.io
 [podman-compose]: https://github.com/containers/podman-compose
 [docker]: https://docs.docker.com/engine/install/
 [docker compose]: https://docs.docker.com/compose/

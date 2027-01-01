@@ -94,6 +94,44 @@ services:
       retries: 30
       start_period: 30s
 
+  # The same master on Puma, which terminates TLS itself and requires a client
+  # certificate for every connection.  Like puppet-webrick it has no CA proxy:
+  # agents that use it need --ca_server.
+  puppet-puma:
+    container_name: simp-webrick_puppet-puma_1
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.puma
+    hostname: puppet.puma.localdomain
+    environment:
+      - PUPPET_CA_HOST=puppet-ca
+      - PUPPET_CA_PORT=8140
+      - OPENVOXDB_HOST=openvoxdb
+      - OPENVOXDB_PORT=8081
+      # The default is one worker per processor, more than this stack needs.
+      - PUPPET_SERVER_WORKERS=2
+    ports:
+      - "8143:8140"
+    volumes:
+      - ../test/code/environments/production:/etc/puppetlabs/code/environments/production:ro,z
+    networks:
+      - puppet-net
+    depends_on:
+      puppet-ca:
+        condition: service_healthy
+    healthcheck:
+      # As for puppet-master: something the application answers without
+      # OpenVoxDB, asked for with the master's own certificate.
+      test: ["CMD", "curl", "-sf",
+             "--cacert", "/etc/puppetlabs/puppet/ssl/certs/ca.pem",
+             "--cert", "/etc/puppetlabs/puppet/ssl/certs/puppet.puma.localdomain.pem",
+             "--key", "/etc/puppetlabs/puppet/ssl/private_keys/puppet.puma.localdomain.pem",
+             "https://puppet.puma.localdomain:8140/puppet/v3/file_metadatas/plugins?recurse=false&links=manage&checksum_type=sha256&source_permissions=ignore&environment=production"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 30s
+
   postgres:
     container_name: simp-webrick_postgres_1
     image: docker.io/postgres:17-alpine

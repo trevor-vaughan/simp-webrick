@@ -60,6 +60,8 @@ MASTER_CONTAINER="simp-webrick_puppet-master_1"
 CLIENT_CONTAINER="simp-webrick_puppet-client_1"
 WEBRICK_URL="https://puppet.webrick.localdomain:8142"
 WEBRICK_CONTAINER="simp-webrick_puppet-webrick_1"
+PUMA_URL="https://puppet.puma.localdomain:8143"
+PUMA_CONTAINER="simp-webrick_puppet-puma_1"
 WORK_DIR=$(mktemp -d /tmp/simp-webrick-integ.XXXXXX)
 # Unique per-run suffix ensures tests don't collide with previous runs' CA state.
 RUN_ID=$(date +%s)
@@ -152,7 +154,7 @@ wait_for() {
 
 # ── Stack lifecycle ────────────────────────────────────────────────────────────
 # Names of compose-managed containers (used for belt-and-suspenders cleanup).
-_COMPOSE_CONTAINERS=(simp-webrick_puppet-ca_1 simp-webrick_puppet-master_1 simp-webrick_puppet-webrick_1 simp-webrick_puppet-client_1 simp-webrick_postgres_1 simp-webrick_openvoxdb_1)
+_COMPOSE_CONTAINERS=(simp-webrick_puppet-ca_1 simp-webrick_puppet-master_1 simp-webrick_puppet-webrick_1 simp-webrick_puppet-puma_1 simp-webrick_puppet-client_1 simp-webrick_postgres_1 simp-webrick_openvoxdb_1)
 # PIDs of background kubectl port-forward processes (k8s mode only).
 _PF_CA_PID=0
 _PF_MASTER_PID=0
@@ -414,14 +416,15 @@ fi
 
 # The images install rack and webrick themselves, so each Dockerfile repeats
 # the version range the gemspec declares.
-for _gem_image in rack:docker/Dockerfile.passenger webrick:docker/Dockerfile; do
+for _gem_image in rack:docker/Dockerfile.passenger webrick:docker/Dockerfile \
+        rack:docker/Dockerfile.puma puma:docker/Dockerfile.puma; do
     _gem=${_gem_image%%:*}
     _gemspec_range=$(sed -n "s/.*add_runtime_dependency '${_gem}', *//p" simp-webrick.gemspec | tr -d "[]'")
     _image_range=$(sed -n "s/.*gem install ${_gem} --version '\([^']*\)'.*/\1/p" "${_gem_image#*:}")
     if [ -n "$_gemspec_range" ] && [ "$_gemspec_range" = "$_image_range" ]; then
-        pass "The image installs ${_gem} in the range the gemspec declares"
+        pass "${_gem_image#*:} installs ${_gem} in the range the gemspec declares"
     else
-        fail "The image installs ${_gem} in the range the gemspec declares" \
+        fail "${_gem_image#*:} installs ${_gem} in the range the gemspec declares" \
             "gemspec: '$_gemspec_range', ${_gem_image#*:}: '$_image_range'"
     fi
 done
@@ -1257,6 +1260,150 @@ else
 
     run_checks "Reload state" test/ruby/server_reload.rb \
         "$_ENGINE" exec -i "$WEBRICK_CONTAINER" /opt/puppetlabs/puppet/bin/ruby -
+fi
+
+# ═════════════════════════════════════════════════════════════════════════════
+# Group 9 — The master on Puma (TLS in the application server, port 8143)
+# ═════════════════════════════════════════════════════════════════════════════
+printf '\n# Group 9 — The master on Puma\n'
+
+run_checks "Peer certificate" test/ruby/peer_certificate.rb \
+    exec_master_i /opt/puppetlabs/puppet/bin/ruby -
+
+if $DO_K8S; then
+    printf '# skipped: the k8s stack does not deploy the Puma master\n'
+else
+    _PU_NOCERT=(--cacert  "$WORK_DIR/ca.pem"
+                --resolve puppet.puma.localdomain:8143:127.0.0.1)
+    _PU_MTLS=("${_PU_NOCERT[@]}"
+              --cert "$WORK_DIR/wr-client.crt"
+              --key  "$WORK_DIR/wr-client.key")
+    _PU_NODE="$PUMA_URL/puppet/v3/node"
+
+    assert_http 200 "Puma: own node object returns 200" \
+        "${_PU_MTLS[@]}" "$_PU_NODE/client.localdomain?environment=production"
+
+    assert_http 403 "Puma: another node's node object is refused" \
+        "${_PU_MTLS[@]}" "$_PU_NODE/puppet.passenger.localdomain?environment=production"
+
+    # The application reads the client's name from where Apache would put it.
+    # Here nothing a client sends may end up there, only its certificate.
+    assert_http 403 "Puma: identity headers do not replace the certificate's" \
+        "${_PU_MTLS[@]}" \
+        -H "X-Client-DN: CN=puppet.passenger.localdomain" \
+        -H "X-Client-Verify: SUCCESS" \
+        "$_PU_NODE/puppet.passenger.localdomain?environment=production"
+
+    # A client certificate is part of the handshake, so a client without one
+    # gets no HTTP answer at all.
+    assert_http 000 "Puma: a client without a certificate does not get past the handshake" \
+        --max-time 20 "${_PU_NOCERT[@]}" "$_PU_NODE/client.localdomain?environment=production"
+
+    _pu_tls11_out=$(openssl s_client -connect 127.0.0.1:8143 -tls1_1 \
+        -cipher 'DEFAULT@SECLEVEL=0' < /dev/null 2>&1) || true
+    if grep -q "CONNECTED" <<< "$_pu_tls11_out" && ! grep -q "Cipher is [A-Z0-9]" <<< "$_pu_tls11_out"; then
+        pass "Puma: TLS 1.1 is refused"
+    else
+        fail "Puma: TLS 1.1 is refused" \
+            "got: $(grep -i 'alert\|error\|cipher is' <<< "$_pu_tls11_out" | head -n 2 | tr '\n' ' ')"
+    fi
+
+    # This master has no CA proxy, so the agent uses the other one for that.
+    PU_AGENT_EXIT=0
+    PU_AGENT_OUT=$(exec_client puppet agent --test \
+        --server    puppet.puma.localdomain \
+        --ca_server puppet.passenger.localdomain 2>&1) || PU_AGENT_EXIT=$?
+    if [[ "$PU_AGENT_EXIT" =~ ^(0|2)$ ]] \
+            && grep -qF "Smoke test passed" <<< "$PU_AGENT_OUT"; then
+        pass "Puma: puppet agent applies its catalog"
+    else
+        fail "Puma: puppet agent applies its catalog" \
+             "exit=$PU_AGENT_EXIT; last lines: $(tail -3 <<< "$PU_AGENT_OUT" | tr '\n' ' ')"
+    fi
+
+    # Each worker serves one request at a time, so a second worker is what
+    # answers while the first is held by a slow upload.
+    head -c 2000000 /dev/zero > "$WORK_DIR/pu-large"
+    _pu_large_sum=$(sha256sum < "$WORK_DIR/pu-large" | cut -d' ' -f1)
+    _pu_bucket="$PUMA_URL/puppet/v3/file_bucket_file/sha256/$_pu_large_sum?environment=production"
+    curl -s -o /dev/null "${_PU_MTLS[@]}" --limit-rate 100k -X PUT \
+        -H "Content-Type: application/octet-stream" \
+        --data-binary @"$WORK_DIR/pu-large" "$_pu_bucket" &
+    _pu_upload_pid=$!
+    sleep 3
+    if kill -0 "$_pu_upload_pid" 2>/dev/null; then
+        assert_http 200 "Puma: a slow upload does not block other requests" \
+            --max-time 8 "${_PU_MTLS[@]}" "$_PU_NODE/client.localdomain?environment=production"
+    else
+        fail "Puma: a slow upload does not block other requests" \
+            "the upload ended within 3 seconds, so nothing was tested"
+    fi
+    kill "$_pu_upload_pid" 2>/dev/null || true
+    wait "$_pu_upload_pid" 2>/dev/null || true
+
+    assert_http 200 "Puma: a large upload is accepted" \
+        --max-time 60 "${_PU_MTLS[@]}" -X PUT -H "Content-Type: application/octet-stream" \
+        --data-binary @"$WORK_DIR/pu-large" "$_pu_bucket"
+
+    # Revocation: the same certificate must work before it is revoked and fail
+    # after, or the rejection could have any other cause.  Puma checks only the
+    # chain, so the refusal comes from the application, as a 403.
+    _PU_HOST="puma-${RUN_ID}.localdomain"
+    openssl req -new -newkey rsa:2048 -nodes \
+        -keyout "$WORK_DIR/pu-revoked.key" \
+        -subj "/CN=${_PU_HOST}" \
+        -out "$WORK_DIR/pu-revoked.csr" 2>/dev/null || true
+    curl -s -o /dev/null "${_CA[@]}" -X PUT -H "Content-Type: text/plain" \
+        --data-binary @"$WORK_DIR/pu-revoked.csr" \
+        "$CA_URL/puppet-ca/v1/certificate_request/${_PU_HOST}" || true
+    sleep 1   # autosign is immediate but give it a moment
+    curl -sf "${_CA[@]}" "$CA_URL/puppet-ca/v1/certificate/${_PU_HOST}" \
+        -o "$WORK_DIR/pu-revoked.crt" || true
+    _PU_REVOKED=("${_PU_NOCERT[@]}"
+                 --cert "$WORK_DIR/pu-revoked.crt"
+                 --key  "$WORK_DIR/pu-revoked.key")
+
+    assert_http 200 "Puma: cert is accepted before revocation" \
+        "${_PU_REVOKED[@]}" "$_PU_NODE/${_PU_HOST}?environment=production"
+
+    ca_admin_code -X PUT -H "Content-Type: application/json" \
+        -d '{"desired_state":"revoked"}' \
+        "certificate_status/${_PU_HOST}" >/dev/null
+    # The container's own CRL refresh, without waiting for its timer.  It
+    # signals nothing: every worker has to notice the new file by itself.
+    # Puma logs each worker it boots; a restart would boot new ones.
+    pu_worker_boots() {
+        "$_ENGINE" logs "$PUMA_CONTAINER" 2>&1 | grep -c "Worker [0-9]* (PID: [0-9]*) booted" || true
+    }
+    _pu_boots_before=$(pu_worker_boots)
+    "$_ENGINE" exec "$PUMA_CONTAINER" \
+        bash -c 'source /usr/local/lib/ca-bootstrap.sh && refresh_crl' >/dev/null || true
+
+    # Several requests on separate connections, so that both workers answer.
+    _pu_served=0
+    for _ in 1 2 3 4 5 6; do
+        _pu_code=$(curl -s -o "$WORK_DIR/pu-revoked.body" -w '%{http_code}' \
+            "${_PU_REVOKED[@]}" "$_PU_NODE/${_PU_HOST}?environment=production") || true
+        if [ "$_pu_code" != 403 ] || ! grep -q "certificate revoked" "$WORK_DIR/pu-revoked.body"; then
+            _pu_served=$(( _pu_served + 1 ))
+        fi
+    done
+    if [ "$_pu_served" -eq 0 ]; then
+        pass "Puma: revoked cert is refused by every worker after the CRL refresh"
+    else
+        fail "Puma: revoked cert is refused by every worker after the CRL refresh" \
+            "$_pu_served of 6 requests were not refused as revoked; last: HTTP $_pu_code"
+    fi
+
+    assert_http 200 "Puma: valid cert still works after the CRL refresh" \
+        "${_PU_MTLS[@]}" "$_PU_NODE/client.localdomain?environment=production"
+
+    if [ "$_pu_boots_before" -eq 2 ] && [ "$(pu_worker_boots)" -eq 2 ]; then
+        pass "Puma: the two workers that started are the ones still serving"
+    else
+        fail "Puma: the two workers that started are the ones still serving" \
+            "worker boots in the container log: $_pu_boots_before before the CRL refresh, $(pu_worker_boots) after"
+    fi
 fi
 
 # ═════════════════════════════════════════════════════════════════════════════
