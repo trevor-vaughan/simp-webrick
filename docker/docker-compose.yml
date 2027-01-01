@@ -109,7 +109,7 @@ services:
       - OPENVOXDB_HOST=openvoxdb
       - OPENVOXDB_PORT=8081
       # The default is one worker per processor, more than this stack needs.
-      - PUPPET_SERVER_WORKERS=2
+      - PUPPET_SERVER_WORKERS=${PUPPET_SERVER_WORKERS:-2}
     ports:
       - "8143:8140"
     volumes:

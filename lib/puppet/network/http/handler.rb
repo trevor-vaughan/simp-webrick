@@ -2,12 +2,37 @@ module Puppet::Network::HTTP
 end
 
 require 'puppet/network/http'
+require 'puppet/network/http/file_backed'
+require 'puppet/ssl'
+require 'puppet/x509'
 require 'puppet/util/profiler'
 require 'puppet/util/profiler/aggregate'
 require 'resolv'
 
 module Puppet::Network::HTTP::Handler
   include Puppet::Network::HTTP::Issues
+
+  # The server's own key and certificate, with the CA certificate and CRL, for
+  # the connections it makes while it serves a request (to PuppetDB, for one).
+  # Puppet's default is to build a context from the files for each connection,
+  # and its connection pool only reuses a connection made with the very same
+  # context, so that default means a new TLS handshake for every call.  This
+  # one is kept, and loaded again when the files change.
+  #
+  # nil while it cannot be loaded, which leaves Puppet's default in place.
+  def self.ssl_context
+    @ssl_context ||= Puppet::Network::HTTP::FileBacked.new(
+      [Puppet[:hostcert], Puppet[:hostprivkey], Puppet[:localcacert], Puppet[:hostcrl]],
+      _("the server's certificate, key, CA certificate and CRL")
+    ) do
+      Puppet::SSL::SSLProvider.new.load_context(
+        password: Puppet::X509::CertProvider.new.load_private_key_password
+      )
+    end
+    @ssl_context.value
+  rescue Puppet::Error, OpenSSL::OpenSSLError
+    nil
+  end
 
   # These shouldn't be allowed to be set by clients
   # in the query string, for security reasons.
@@ -52,7 +77,10 @@ module Puppet::Network::HTTP::Handler
 
     Puppet::Util::Profiler.profile(_("Processed request %{request_method} %{request_path}") % { request_method: request_method, request_path: request_path }, [:http, request_method, request_path]) do
       if route = @routes.find { |r| r.matches?(new_request) }
-        route.process(new_request, new_response)
+        context = Puppet::Network::HTTP::Handler.ssl_context
+        Puppet.override(context ? { ssl_context: context } : {}) do
+          route.process(new_request, new_response)
+        end
       else
         raise Puppet::Network::HTTP::Error::HTTPNotFoundError.new(_("No route for %{request} %{path}") % { request: new_request.method, path: new_request.path }, HANDLER_NOT_FOUND)
       end

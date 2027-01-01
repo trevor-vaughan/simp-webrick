@@ -30,6 +30,11 @@ Puppet::Util::Log.newdestination(:console)
 # ~/.puppetlabs and ignore /etc/puppetlabs entirely.
 Puppet.initialize_settings(ARGV)
 
+# Remember that an optional library is not installed.  Puppet's default is to
+# look again on every use, for the agent that installs one mid-run; on a
+# server that is a search of every installed gem on every request.
+Puppet[:always_retry_plugins] = false
+
 if ENV['OPENVOXDB_HOST']
   Puppet[:storeconfigs] = true
   Puppet[:storeconfigs_backend] = 'puppetdb'

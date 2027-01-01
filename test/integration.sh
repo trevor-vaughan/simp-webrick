@@ -1411,8 +1411,35 @@ fi
 # ═════════════════════════════════════════════════════════════════════════════
 printf '\n# Group 10 — Error responses and CRL validation in the master image\n'
 
+# Passenger keeps its whole pool of application processes running, so that no
+# agent waits for the application to load.  Left alone it starts one process
+# for the first request and lets idle ones go.
+_pool=$(exec_master passenger-status 2>&1) || true
+_pool_max=$(sed -n 's/^Max pool size *: *//p' <<< "$_pool")
+_pool_now=$(sed -n 's/^Processes *: *//p' <<< "$_pool")
+if [ -n "$_pool_max" ] && [ "$_pool_now" = "$_pool_max" ]; then
+    pass "Passenger runs its whole pool of application processes"
+else
+    fail "Passenger runs its whole pool of application processes" \
+        "pool size '${_pool_max}', processes '${_pool_now}'"
+fi
+
 run_checks "Rack 500" test/ruby/rack_error_body.rb \
     exec_master_i /opt/puppetlabs/puppet/bin/ruby -
+
+# Both applications are in the Passenger image; the Puma master loads the same
+# config.ru as the Rack one.
+run_checks "Feature cache (Rack)" test/ruby/feature_cache.rb \
+    exec_master_i /opt/puppetlabs/puppet/bin/ruby - rack
+run_checks "Feature cache (WEBrick)" test/ruby/feature_cache.rb \
+    exec_master_i /opt/puppetlabs/puppet/bin/ruby - webrick
+
+run_checks "Server TLS context" test/ruby/server_ssl_context.rb \
+    exec_master_i /opt/puppetlabs/puppet/bin/ruby -
+
+# The arithmetic behind test/performance.rb; the load itself is not run here.
+run_checks "Performance statistics" test/performance.rb \
+    exec_master_i /opt/puppetlabs/puppet/bin/ruby - --self-test
 
 run_checks "auth.conf" test/ruby/request_authorization.rb \
     exec_master_i /opt/puppetlabs/puppet/bin/ruby -

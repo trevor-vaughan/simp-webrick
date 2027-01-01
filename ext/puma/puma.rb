@@ -12,6 +12,11 @@ ssldir = '/etc/puppetlabs/puppet/ssl'
 # request at a time and concurrency comes from the number of workers.  Idle
 # keep-alive connections wait in Puma's reactor, not in a worker.
 threads 1, 1
+
+# queue_requests stays at its default, on.  Off, a worker would accept a
+# connection only when it is free, which shares long requests out better; but
+# a client that connects and sends nothing would then hold a worker, and it
+# can do that before it has presented a certificate.
 workers Integer(ENV.fetch('PUPPET_SERVER_WORKERS') { Etc.nprocessors })
 
 # Load Puppet and the application once, before forking, so workers share that

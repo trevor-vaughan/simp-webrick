@@ -135,7 +135,10 @@ Copyright (c) 2012 Puppet Inc., LLC Licensed under the Apache 2.0 License
 
   def app_defaults
     super.merge({
-      :facts_terminus => 'yaml'
+      :facts_terminus => 'yaml',
+      # Remember that an optional library is not installed, instead of
+      # searching every installed gem for it again on every request.
+      :always_retry_plugins => false
     })
   end
 

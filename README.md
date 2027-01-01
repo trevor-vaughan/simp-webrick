@@ -377,6 +377,16 @@ neither.
   request is served, instances need only a TCP load balancer in front of them.
   Nothing passes a client's identity along in headers, and headers that claim
   one are discarded.
+* **Queueing.**  Each worker has its own queue, and a busy worker still
+  accepts new connections, so a request can wait behind a compile while
+  another worker is free.  Passenger queues centrally and hands each request
+  to a free process; under load that gives it a shorter tail on long requests
+  (see [Performance](#performance)).  Puma's `queue_requests false` would make
+  a worker accept only when it is free, but it also turns off the buffering of
+  slow clients: anyone who can reach the port could then hold every worker by
+  opening connections and sending nothing, before presenting a certificate.
+  It is left on for that reason.  Turn it off only behind a proxy that buffers
+  connections itself.
 
 ```sh
 podman build --tag "puppet_puma" --file docker/Dockerfile.puma .
@@ -466,6 +476,44 @@ To run the test script directly:
 ./test/integration.sh --up   # build → start → test → tear down
 ./test/integration.sh --up --keep  # build → start → test → leave running
 ```
+
+### Performance
+
+```sh
+rake test:performance   # auto-start stack if needed, compare Passenger and Puma
+```
+
+`test/performance.rb` sends the same requests to the Passenger and the Puma
+master, as one enrolled node (`perf.localdomain`): a node lookup, the plugin
+file listing and a catalog compile with facts.  Each is measured on its own
+over kept-open connections, and then together as an `agent run`: a new
+connection for the three in turn, which is the only measurement that includes
+TLS handshakes and the way a master shares new connections among its workers
+(its `req/s` is runs per second).  Each measurement is a fixed number of
+requests from a fixed number of threads, repeated in rounds with the two
+masters interleaved; the table shows the median round and the spread of the
+throughput, and the full figures are written to `.test-output/performance/`
+with the commit, processor count and worker counts they were measured on.
+
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `PERF_REQUESTS` | 200 | requests per run |
+| `PERF_CONCURRENCY` | 8 | connections sending them |
+| `PERF_ROUNDS` | 3 | runs per request type and master |
+| `PERF_SCENARIOS` | all | comma-separated subset of `node`, `plugins`, `catalog`, `agent run` |
+
+When the task starts the stack itself it gives Puma as many workers as
+Passenger's pool (`PassengerMaxPoolSize`).  Against a stack that is already
+up it measures what is there and warns if the two differ.  It exits non-zero
+if any request fails, because the figures are then not a measurement.  Compare
+results only between runs on the same machine with the same settings; it sets
+no pass or fail threshold.
+
+Catalog and agent-run figures in this stack mostly measure OpenVoxDB: the test
+catalog collects exported resources, and a master spends about three quarters
+of such a request waiting for the database.  Passenger also replaces each
+application process after 1000 requests (`PassengerMaxRequests`), which shows
+as dips in the short requests.
 
 ### Minikube
 
